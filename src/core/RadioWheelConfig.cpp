@@ -108,6 +108,12 @@ RadioWheelRuntimeConfig RadioWheelRuntimeConfig::Load(
             else if (key == "IconSize") c.iconSize = ParseFloat(value, c.iconSize);
             else if (key == "SlotSize") c.slotSize = ParseFloat(value, c.slotSize);
             else if (key == "DetailSize") c.detailSize = ParseFloat(value, c.detailSize);
+            else if (key == "ShowRadioWheelButton") c.showLauncherButton = ParseBool(value, c.showLauncherButton);
+            else if (key == "RadioWheelButtonX") c.buttonCenterX = ParseFloat(value, c.buttonCenterX);
+            else if (key == "RadioWheelButtonY") c.buttonCenterY = ParseFloat(value, c.buttonCenterY);
+            else if (key == "RadioWheelButtonWidth") c.buttonWidth = ParseFloat(value, c.buttonWidth);
+            else if (key == "RadioWheelButtonHeight") c.buttonHeight = ParseFloat(value, c.buttonHeight);
+            else if (key == "RadioWheelButtonHitboxPadding") c.hitboxPadding = ParseFloat(value, c.hitboxPadding);
             else if (key == "ShowUserTrackRadio") userTrackSlot = ParseInt(value, userTrackSlot);
             else if (key == "EnableSlowMotion") { /* not applied by this adapter */ }
             else if (key == "PrimaryKey" || key == "SecondaryKey" ||
@@ -143,6 +149,11 @@ RadioWheelRuntimeConfig RadioWheelRuntimeConfig::Load(
     c.slotSize = std::clamp(c.slotSize, 24.0f, 120.0f);
     c.detailSize = std::clamp(c.detailSize, 1.0f, 40.0f);
     c.soundVolume = std::clamp(c.soundVolume, 0.0f, 2.0f);
+    c.buttonCenterX = std::clamp(c.buttonCenterX, 0.0f, 1.0f);
+    c.buttonCenterY = std::clamp(c.buttonCenterY, 0.0f, 1.0f);
+    c.buttonWidth = std::clamp(c.buttonWidth, 0.02f, 0.50f);
+    c.buttonHeight = std::clamp(c.buttonHeight, 0.02f, 0.50f);
+    c.hitboxPadding = std::clamp(c.hitboxPadding, 0.0f, 0.20f);
     offSlot = std::clamp(offSlot, 0, kStationCount - 1);
     userTrackSlot = std::clamp(userTrackSlot, 0, kStationCount - 1);
 
