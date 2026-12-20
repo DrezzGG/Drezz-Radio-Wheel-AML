@@ -1,8 +1,19 @@
 #pragma once
 
-// This adapter is compiled only by the Android/AML plugin target.
-// The platform-independent core remains buildable without the AML PSDK.
+#include <cstdint>
 
+// AML touch action values are deliberately translated at the platform boundary.
+// Do not pass raw Events::touchScreenEvent actionType values until the complete
+// target-game enum has been verified.
 namespace drezz::radio::aml {
-void RegisterTouchBridge();
-}
+
+enum class TouchAction : std::uint8_t {
+    Down,
+    Move,
+    Up,
+    Cancel
+};
+
+void DispatchTouch(TouchAction action, std::int32_t pointerId, int pixelX, int pixelY);
+
+} // namespace drezz::radio::aml
