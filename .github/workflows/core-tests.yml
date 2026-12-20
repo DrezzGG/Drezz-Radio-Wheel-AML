@@ -1,0 +1,16 @@
+name: Radio Wheel Core Tests
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build core test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror src/core/RadioWheelState.cpp tests/state_test.cpp -o radio-wheel-core-test
+      - name: Run core test
+        run: ./radio-wheel-core-test
