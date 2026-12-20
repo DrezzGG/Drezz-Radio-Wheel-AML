@@ -23,11 +23,11 @@ int main() {
     assert(!button.IsPressed());
     assert(!button.HasPointerCapture());
 
-    // Dragging out of the hitbox and releasing cancels the selection.
+    // Hold-to-open mode confirms on release after dragging outside the launcher.
     assert(button.PointerDown(2, 0.90f, 0.55f) == ButtonAction::OpenWheel);
     button.PointerMove(2, 0.70f, 0.55f);
     assert(!button.IsPressed());
-    assert(button.PointerUp(2, 0.70f, 0.55f) == ButtonAction::CancelSelection);
+    assert(button.PointerUp(2, 0.70f, 0.55f) == ButtonAction::ConfirmSelection);
 
     // Cancellation and disabled state must always clear pointer capture.
     assert(button.PointerDown(9, 0.90f, 0.55f) == ButtonAction::OpenWheel);
