@@ -1,33 +1,36 @@
 # AML Touch Bridge
 
-The platform adapter in `src/platform/aml/AmlTouchBridge.cpp` connects the PSDK
-`Events::touchScreenEvent` callback to the platform-independent radio-wheel input
-controller.
+The platform adapter in `src/platform/aml/AmlTouchBridge.cpp` converts a
+**semantically classified** touch action into the platform-independent radio-wheel
+input controller. It normalizes pixel coordinates using
+`ScreenUtils::GetWidth()` and `ScreenUtils::GetHeight()`.
 
 ## Verified PSDK contract
 
-The current AML PSDK declares the callback as:
+The current AML PSDK declares `Events::touchScreenEvent` as:
 
 ```cpp
 void(int actionType, int trackNum, int x, int y)
 ```
 
-The adapter maps Android motion actions DOWN (0), UP (1), MOVE (2), and CANCEL (3).
-Coordinates are normalized using `ScreenUtils::GetWidth()` and
-`ScreenUtils::GetHeight()`. Input state changes are queued through
-`ThreadSyncer::PushToMain`, following the PSDK's own example.
+The PSDK declaration confirms the callback signature, but does not define the
+integer values for every touch action. An existing AML plugin example checks
+`actionType == 2` as `TOUCH_PRESS`; that is not enough evidence to safely map
+all DOWN/MOVE/UP/CANCEL values. Therefore this adapter does **not** register a raw
+event callback or guess those values. A small verified event translator must call
+`DispatchTouch(TouchAction::..., pointerId, x, y)` once the target game's complete
+action enum is confirmed.
 
-## Current behavior
+## Core behavior
 
-- Touch DOWN inside the configured normalized button bounds opens the wheel.
-- Touch MOVE updates the radial direction relative to the screen center.
-- Touch UP confirms the selected slot when hold-to-open is enabled.
-- Touch CANCEL cancels the current interaction.
-- The adapter does not consume or suppress the game's original touch event.
+- DOWN inside the configured normalized button bounds opens the wheel.
+- MOVE updates radial direction relative to screen center.
+- UP confirms the selected slot in hold-to-open mode.
+- CANCEL cancels the current interaction.
 
-## Integration boundary
+## Remaining integration
 
-This file requires the external AML PSDK include tree and is intentionally excluded
-from host-only core tests. It is not yet part of an Android NDK plugin target.
-The button texture is not rendered yet; renderer/texture lifecycle integration,
-INI loading, radio station application, and ARMv7/ARM64 plugin builds remain pending.
+The raw AML event translator, button texture renderer/lifecycle, INI loading,
+radio station application, gamepad mapping, and ARMv7/ARM64 plugin target are not
+implemented yet. This adapter requires the external AML PSDK include tree and is
+excluded from host-only core tests.
