@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <istream>
 #include <string>
 
 namespace drezz::radio {
