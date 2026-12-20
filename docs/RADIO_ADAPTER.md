@@ -8,6 +8,10 @@ Before enabling retuning, verify for each supported game build:
 - Whether retuning is safe from a HUD/input callback or must be queued to the game thread.
 - Behavior when not inside a vehicle, during pause, cutscenes, loading, and mission transitions.
 
-The PSDK exposes a `radioRetuneEvent` event symbol, but an event notification is not by itself proof that it is safe to call the underlying method directly. Do not invent an audio-engine instance pointer or hardcode unverified offsets.
-
-Until the adapter is verified, `Confirm()` only commits the UI selection state; it must not pretend that the in-game station changed.
+The PSDK declares `CAudioEngine::RetuneRadio(i8 stationId)` and exposes the
+`AudioEngine` global object for both supported ABIs. The station enum defines
+`RS_CLASSIC_HIP_HOP=1` through `RS_MP3=12`; the adapter maps wheel slots 0..11
+to those IDs and calls `AudioEngine.RetuneRadio()` on the game thread after
+confirmation. `RS_POLICE_BAND=0` and `RS_OFF=13` are not included in the 12
+wheel sectors. Runtime behavior still requires an NDK build and in-game test,
+including checks while on foot, paused, in cutscenes, and during mission audio.
