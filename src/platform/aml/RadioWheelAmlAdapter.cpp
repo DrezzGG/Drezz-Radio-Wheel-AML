@@ -7,6 +7,8 @@
 #include <cmath>
 #include <fstream>
 #include <string>
+#include <sys/stat.h>
+#include <android/log.h>
 
 #include <mod/amlmod.h>
 
@@ -20,6 +22,10 @@ extern IAML* aml;
 
 namespace drezz::radio::aml {
 namespace {
+
+constexpr const char* kLogTag = "DrezzRadioWheel";
+#define RW_LOGI(...) __android_log_print(ANDROID_LOG_INFO, kLogTag, __VA_ARGS__)
+#define RW_LOGW(...) __android_log_print(ANDROID_LOG_WARN, kLogTag, __VA_ARGS__)
 
 constexpr int kActionUp = 1;
 constexpr int kActionDown = 2;
@@ -45,6 +51,20 @@ std::string BuildTexturePath(const char* relativePath) {
     path += "Drezz/RadioWheel/";
     path += relativePath;
     return path;
+}
+
+bool AudioAssetExists(const char* filename) {
+    const std::string path = BuildTexturePath(filename);
+    struct stat info {};
+    return !path.empty() && stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode);
+}
+
+void LogAudioAssetStatus() {
+    const char* files[] = {"audio/open.mp3", "audio/close.mp3", "audio/select.mp3"};
+    for (const char* file : files) {
+        if (AudioAssetExists(file)) RW_LOGI("AUDIO_ASSET_READY: %s", file);
+        else RW_LOGW("AUDIO_ASSET_MISSING: %s", file);
+    }
 }
 
 void LoadRuntimeConfig() {
