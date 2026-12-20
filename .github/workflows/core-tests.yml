@@ -4,13 +4,23 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+
 jobs:
   core-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build core test
+      - name: Build wheel-state test
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror src/core/RadioWheelState.cpp tests/state_test.cpp -o radio-wheel-core-test
-      - name: Run core test
-        run: ./radio-wheel-core-test
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            src/core/RadioWheelState.cpp tests/state_test.cpp \
+            -o radio-wheel-state-test
+      - name: Build launcher-button test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            src/core/RadioWheelButton.cpp tests/button_test.cpp \
+            -o radio-wheel-button-test
+      - name: Run tests
+        run: |
+          ./radio-wheel-state-test
+          ./radio-wheel-button-test

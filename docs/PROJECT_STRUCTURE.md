@@ -1,21 +1,28 @@
-# Project structure
+# Project Structure
 
 ```text
-Drezz-Radio-Wheel-AML/
-├── assets/textures/
-│   ├── radio_wheel_base.png
-│   ├── radio_button.png
-│   └── selection_highlight.png
-├── config/RadioWheel.ini
-├── docs/
-│   ├── INPUT_AND_UI.md
-│   ├── RADIO_ADAPTER.md
-│   └── PROJECT_STRUCTURE.md
-├── src/core/
-│   ├── RadioWheelState.h
-│   └── RadioWheelState.cpp
-├── tests/state_test.cpp
-└── .github/workflows/core-tests.yml
+assets/
+  textures/                 Original UI PNG artwork
+config/
+  RadioWheel.ini            User-facing options and default layout
+docs/
+  BUTTON_COMPONENT.md       Launcher button behavior and coordinate contract
+  INPUT_AND_UI.md           Wheel input/UI integration plan
+  PROJECT_STRUCTURE.md     Repository map
+  RADIO_ADAPTER.md          Verified radio-retune boundary
+src/
+  core/
+    RadioWheelButton.h      Platform-independent launcher button API
+    RadioWheelButton.cpp    Pointer capture and hit testing
+    RadioWheelState.h       Platform-independent wheel selection API
+    RadioWheelState.cpp     Direction-to-station selection
+tests/
+  button_test.cpp           Launcher button behavior tests
+  state_test.cpp            Wheel selection tests
+.github/
+  workflows/
+    core-tests.yml          Host-side C++ tests
 ```
 
-The first stage keeps directional-selection logic independent of Android and AML. AML rendering, touch events, controller events, and radio retuning are adapters added only after their APIs are verified.
+Keep Android/AML/RenderWare-specific code in a separate adapter layer. Core UI
+logic must remain buildable with a standard C++17 compiler.
