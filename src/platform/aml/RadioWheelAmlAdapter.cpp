@@ -1,8 +1,10 @@
 #include "RadioWheelAmlAdapter.h"
 
 #include "../../core/RadioWheelInputController.h"
+#include "../../core/RadioWheelConfig.h"
 
 #include <cmath>
+#include <fstream>
 #include <string>
 
 #include <mod/amlmod.h>
@@ -27,10 +29,28 @@ constexpr float kSelectionRadiusScale = 0.39f;
 constexpr float kSelectionMarkerScale = 0.095f;
 
 RadioWheelInputController g_controller;
+RadioWheelRuntimeConfig g_config;
+float g_wheelScale = 1.0f;
 CSprite2d g_buttonSprite;
 CSprite2d g_wheelSprite;
 bool g_buttonTextureAttempted = false;
 bool g_wheelTextureAttempted = false;
+
+void LoadRuntimeConfig() {
+    g_config = RadioWheelRuntimeConfig{};
+    if (::aml) {
+        const char* dataPath = ::aml->GetAndroidDataPath();
+        if (dataPath && *dataPath) {
+            std::string path(dataPath);
+            if (path.back() != '/') path += '/';
+            path += "DrezzRadioWheel/RadioWheel.ini";
+            std::ifstream file(path);
+            if (file.good()) g_config = RadioWheelRuntimeConfig::Load(file);
+        }
+    }
+    g_controller = RadioWheelInputController(g_config.stationSlots, g_config.MakeButtonConfig());
+    g_wheelScale = g_config.wheelScale;
+}
 
 std::string BuildTexturePath(const char* filename) {
     if (!::aml || !filename || !*filename) return {};
@@ -82,7 +102,7 @@ void UpdateSelectionFromTouch(float nx, float ny) {
     // Convert to a circular, aspect-corrected vector around screen center.
     const float x = (nx - 0.5f) * screenW / (minDimension * 0.5f);
     const float y = (ny - 0.5f) * screenH / (minDimension * 0.5f);
-    g_controller.UpdateWheelDirection(x, y, 0.18f);
+    g_controller.UpdateWheelDirection(x, y, g_config.touchDeadZone);
 }
 
 void HandleTouch(int actionType, int pointerId, int x, int y) {
@@ -124,7 +144,7 @@ void DrawRadioWheel() {
 
     EnsureWheelTexture();
     if (g_wheelSprite.m_pTexture) {
-        const float diameter = minDimension * kWheelDiameterScale;
+        const float diameter = minDimension * kWheelDiameterScale * g_wheelScale;
         g_wheelSprite.Draw(
             (screenW - diameter) * 0.5f,
             (screenH - diameter) * 0.5f,
@@ -189,6 +209,7 @@ void DrawLauncherButton() {
 } // namespace
 
 void RegisterRadioWheelAmlAdapter() {
+    LoadRuntimeConfig();
     Events::touchScreenEvent += [](int actionType, int trackNum, int x, int y) {
         // Serialize touch-state changes onto the game thread before HUD rendering.
         ThreadSyncer::PushToMain([=]() {
