@@ -20,7 +20,16 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror \
             src/core/RadioWheelButton.cpp tests/button_test.cpp \
             -o radio-wheel-button-test
+      - name: Build input-controller test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            src/core/RadioWheelState.cpp \
+            src/core/RadioWheelButton.cpp \
+            src/core/RadioWheelInputController.cpp \
+            tests/controller_test.cpp \
+            -o radio-wheel-controller-test
       - name: Run tests
         run: |
           ./radio-wheel-state-test
           ./radio-wheel-button-test
+          ./radio-wheel-controller-test

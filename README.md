@@ -7,14 +7,16 @@ An original Android Mod Loader radio-wheel project for GTA San Andreas.
 
 ## Current implementation stage
 
-The first refactor stage focuses on the new on-screen launcher button.
+The first refactor stage focuses on the new on-screen launcher button and its
+connection to the radio-wheel state.
 
 - [x] Original wheel and button PNG artwork
 - [x] Platform-independent radio-wheel selection state
 - [x] Launcher button hitbox and pointer capture
 - [x] Touch press / release / cancel action contract
+- [x] Controller connects button actions to wheel open / confirm / cancel
 - [x] Configurable normalized button position and size
-- [x] Host-side tests for wheel state and launcher button
+- [x] Host-side tests for wheel, button and controller logic
 - [ ] RenderWare button texture rendering
 - [ ] AML touchscreen callback adapter
 - [ ] Gamepad launcher mapping
@@ -34,19 +36,19 @@ tests/                 Host-side tests
 
 ## Launcher button behavior
 
-The button uses normalized screen coordinates. Its default hitbox is placed on
-the right side of the screen. A touch inside the hitbox captures its pointer and
-requests wheel-open; releasing inside confirms the selection, while releasing
-outside or cancelling the pointer cancels the selection.
+The launcher uses normalized screen coordinates. Touching inside its hitbox
+opens the wheel; moving the finger updates the pressed visual state; releasing
+inside confirms the selected slot; releasing outside cancels. Pointer capture
+prevents a second finger from interfering with the active touch.
 
-See [BUTTON_COMPONENT.md](docs/BUTTON_COMPONENT.md) for the input contract.
+See [BUTTON_COMPONENT.md](docs/BUTTON_COMPONENT.md).
 
 ## Integration boundary
 
 The core component does not call Android, AML, RenderWare, or GTA SA functions.
-Those platform-specific adapters are intentionally kept separate. The plugin
-must not be considered installable until the rendering, input hooks, radio
-adapter, and ARMv7/ARM64 builds are implemented and verified.
+Those platform-specific adapters are intentionally separate. The plugin is
+not installable until rendering, input hooks, radio switching, and ARMv7/ARM64
+builds are implemented and verified.
 
 Artwork is original and does not include Void Radio Wheel textures, station
 logos, game files, or decompiled third-party code.
@@ -60,5 +62,4 @@ logos, game files, or decompiled third-party code.
 Third-party repositories are API research references only; their source is not
 copied into this project.
 
-
-Core validation is automated with GitHub Actions on pushes and pull requests.
+Core validation runs through GitHub Actions on pushes and pull requests.
