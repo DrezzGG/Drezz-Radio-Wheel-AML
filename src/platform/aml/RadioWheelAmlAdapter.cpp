@@ -12,11 +12,11 @@
 #include <jni.h>
 #include <algorithm>
 
-#include <include/jnifn.h>
 
 #include <mod/amlmod.h>
 
 extern IAML* aml;
+extern JNIEnv* GetCurrentJNI();
 #include <aml-psdk/game_sa/Events.h>
 #include <aml-psdk/game_sa/audio/AudioEngine.h>
 #include <aml-psdk/game_sa/enum/Audio.h>
