@@ -13,23 +13,22 @@ The adapter is based on AML PSDK declarations:
 - `ThreadSyncer::PushToMain`: serializes touch-state changes onto the game thread.
 - `CSprite2d::SetTexture` and `CSprite2d::Draw`: texture-backed 2D sprite API.
 
-Android MotionEvent values used by the bridge are DOWN=0, UP=1, MOVE=2,
-CANCEL=3. Touch coordinates are normalized using the current
+The GTA SA PSDK touch enum used by the bridge is NONE=0, UP=1, DOWN=2,
+HOLD=3. Touch coordinates are normalized using the current
 `RsGlobal.maximumWidth/maximumHeight`.
 
 ## Wheel rendering and touch selection
 
 When the launcher opens the wheel, the adapter draws
-`DrezzRadioWheel/radio_wheel_base.png` centered on the screen. Touch movement
-is converted to an aspect-corrected vector relative to screen center and sent
-to the core 12-slot selector. A small instance of the project's button artwork
-marks the selected sector. The launcher is hidden while the wheel is open.
+`radio_wheel_base.png` centered on the screen. Touch movement is converted
+to an aspect-corrected vector relative to screen center and sent to the core
+12-slot selector. A small instance of the project's button artwork marks the
+selected sector. The launcher is hidden while the wheel is open.
 
-The wheel base texture is expected at
-`DrezzRadioWheel/radio_wheel_base.png`; the launcher/selection texture is
-expected at `DrezzRadioWheel/radio_button.png`. Both paths can be overridden
-at build time with `DREZZ_RADIO_WHEEL_TEXTURE` and
-`DREZZ_RADIO_BUTTON_TEXTURE`.
+Textures are resolved from AML's app-specific files directory via
+`aml->GetAndroidDataPath()`. Install them under
+`DrezzRadioWheel/assets/radio_wheel_base.png` and
+`DrezzRadioWheel/assets/radio_button.png` within that files directory.
 
 ## Current limitations
 
@@ -39,9 +38,8 @@ at build time with `DREZZ_RADIO_WHEEL_TEXTURE` and
 - Station labels and the Off option are not included in the 12-sector mapping.
 - Selection follows HOLD movement while the wheel is open. UP confirms the
   selection. The exposed touch enum does not provide a separate cancel action.
-- Texture deployment into the final mod package is not automated yet.
-- The PSDK adapter is not part of the host-only core test target, so it still
-  requires an NDK/AML PSDK build to verify ABI and linker compatibility.
-- The repository does not yet produce ARMv7/ARM64 shared libraries.
+- Runtime INI parsing and gamepad event integration are not implemented yet.
+- The Android NDK build and ELF checks pass for ARMv7 and ARM64. In-game
+  rendering and touch behavior still require device testing.
 
 This is an integration milestone, not a ready-to-install plugin.
