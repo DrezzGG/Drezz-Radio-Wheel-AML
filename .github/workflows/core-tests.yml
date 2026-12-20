@@ -28,8 +28,14 @@ jobs:
             src/core/RadioWheelInputController.cpp \
             tests/controller_test.cpp \
             -o radio-wheel-controller-test
-      - name: Build runtime-config test\n        run: |\n          g++ -std=c++17 -Wall -Wextra -Werror \\\n            src/core/RadioWheelButton.cpp src/core/RadioWheelConfig.cpp tests/config_test.cpp \\\n            -o radio-wheel-config-test\n      - name: Run tests
+      - name: Build runtime-config test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            src/core/RadioWheelButton.cpp src/core/RadioWheelConfig.cpp tests/config_test.cpp \
+            -o radio-wheel-config-test
+      - name: Run tests
         run: |
           ./radio-wheel-state-test
           ./radio-wheel-button-test
-          ./radio-wheel-controller-test\n          ./radio-wheel-config-test
+          ./radio-wheel-controller-test
+          ./radio-wheel-config-test
