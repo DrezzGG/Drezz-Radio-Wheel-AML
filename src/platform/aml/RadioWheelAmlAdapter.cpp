@@ -16,7 +16,11 @@
 #include <mod/amlmod.h>
 
 extern IAML* aml;
-extern JNIEnv* GetCurrentJNI();
+extern JNIEnv* GetCurrentJNI() __attribute__((weak));
+
+JNIEnv* GetAmlJNI() {
+    return GetCurrentJNI ? GetCurrentJNI() : nullptr;
+}
 #include <aml-psdk/game_sa/Events.h>
 #include <aml-psdk/game_sa/audio/AudioEngine.h>
 #include <aml-psdk/game_sa/enum/Audio.h>
@@ -99,7 +103,7 @@ void PlayUiSound(const char* filename) {
         return;
     }
 
-    JNIEnv* env = GetCurrentJNI();
+    JNIEnv* env = GetAmlJNI();
     if (!env) {
         RW_LOGW("AUDIO_PLAY_FAILED: JNI environment unavailable");
         return;
@@ -381,7 +385,7 @@ void RegisterRadioWheelAmlAdapter() {
         DrawLauncherButton();
     };
     Events::shutdownRwEvent += []() {
-        if (JNIEnv* env = GetCurrentJNI()) ReleaseSoundPlayer(env);
+        if (JNIEnv* env = GetAmlJNI()) ReleaseSoundPlayer(env);
         g_buttonSprite.Delete();
         g_wheelSprite.Delete();
         for (auto& sprite : g_stationSprites) sprite.Delete();
