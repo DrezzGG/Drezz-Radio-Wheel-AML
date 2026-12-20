@@ -24,7 +24,7 @@ The current milestone connects the launcher to a first rendered wheel surface an
 - [x] Cardinal-direction tests for the 12-slot selector
 - [ ] Station labels / artwork mapping
 - [x] PSDK radio ID mapping and retune call on confirmed selection
-- [ ] Config.ini runtime loading
+- [x] Runtime loading for General, Button and Wheel settings\n- [ ] Gamepad and Behavior settings (reserved; not active yet)
 - [x] Texture packaging for the AML app files directory
 - [x] ARMv7/ARM64 NDK build and ELF verification
 - [ ] In-game tests on ARMv7 and ARM64
