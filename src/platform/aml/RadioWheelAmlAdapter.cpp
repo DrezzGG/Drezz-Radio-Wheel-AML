@@ -484,19 +484,32 @@ void RegisterRadioWheelAmlAdapter() {
     // Keep the overlay completely inactive in the front-end and loading menus.
     // Stage 3 is reached only after the game world has been initialized.
     Events::initGameStage3Event += []() {
+        // Rebuild input state for every fresh world. This prevents a stale
+        // pointer capture or an open wheel from surviving a reload/restart.
+        g_controller = RadioWheelInputController(
+            g_config.stationSlots, g_config.MakeButtonConfig());
         g_gameplayReady.store(true, std::memory_order_release);
-        RW_LOGI("GAMEPLAY_READY: radio wheel enabled");
+        const auto& button = g_controller.Button().GetConfig();
+        RW_LOGI(
+            "GAMEPLAY_READY: launcher=%d hitbox=%.3f,%.3f,%.3f,%.3f stations=%d",
+            button.enabled && button.visible ? 1 : 0,
+            button.bounds.left, button.bounds.top,
+            button.bounds.right, button.bounds.bottom,
+            g_config.stationSlots);
     };
     Events::shutdownGameEvent.before += []() {
+        // Close the input gate before touching controller state. Queued touch
+        // callbacks will then be ignored while the front-end is active.
         g_gameplayReady.store(false, std::memory_order_release);
         g_controller = RadioWheelInputController(
             g_config.stationSlots, g_config.MakeButtonConfig());
-        RW_LOGI("GAMEPLAY_STOPPED: radio wheel input and overlay disabled");
+        RW_LOGI("GAMEPLAY_STOPPED: input gate closed; controller reset");
     };
     Events::restartGameEvent += []() {
         g_gameplayReady.store(false, std::memory_order_release);
         g_controller = RadioWheelInputController(
             g_config.stationSlots, g_config.MakeButtonConfig());
+        RW_LOGI("GAMEPLAY_RESTARTING: input gate closed; controller reset");
     };
     Events::touchScreenEvent += [](int actionType, int trackNum, int x, int y) {
         if (!g_gameplayReady.load(std::memory_order_acquire)) return;

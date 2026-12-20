@@ -58,7 +58,7 @@ Both native libraries and the configuration-only source package are uploaded as 
 
 ## Validation status
 
-Native ARMv7 and ARM64 compilation plus core tests pass in GitHub Actions. In-game behavior still requires device testing. Options such as slow motion, color filter, scroll-wheel navigation, keyboard controls, and passenger radio changes are not yet confirmed as implemented.
+Native ARMv7 and ARM64 compilation plus core tests pass in GitHub Actions. The launcher is rendered through RenderWare, prefers the user's existing `Button_RW.png`, and retains a native fallback surface if that artwork cannot be loaded. Touch input and drawing are gated until `initGameStage3Event`; each world start resets pointer capture and wheel state, while shutdown/restart closes the input gate. In-game behavior with CLEO still requires device testing. Options such as slow motion, color filter, scroll-wheel navigation, keyboard controls, and passenger radio changes are not yet confirmed as implemented.
 
 ## References
 
