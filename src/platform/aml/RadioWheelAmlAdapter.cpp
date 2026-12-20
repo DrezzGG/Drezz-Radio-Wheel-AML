@@ -3,6 +3,7 @@
 #include "../../core/RadioWheelInputController.h"
 
 #include <cmath>
+#include <string>
 
 #include <mod/amlmod.h>
 #include <aml-psdk/game_sa/Events.h>
@@ -11,14 +12,6 @@
 #include <aml-psdk/game_sa/engine/RsGlobal.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
 #include <aml-psdk/game_sa/utils/ThreadSyncer.h>
-
-#ifndef DREZZ_RADIO_BUTTON_TEXTURE
-#define DREZZ_RADIO_BUTTON_TEXTURE "DrezzRadioWheel/radio_button.png"
-#endif
-
-#ifndef DREZZ_RADIO_WHEEL_TEXTURE
-#define DREZZ_RADIO_WHEEL_TEXTURE "DrezzRadioWheel/radio_wheel_base.png"
-#endif
 
 namespace drezz::radio::aml {
 namespace {
@@ -37,16 +30,33 @@ CSprite2d g_wheelSprite;
 bool g_buttonTextureAttempted = false;
 bool g_wheelTextureAttempted = false;
 
+std::string BuildTexturePath(const char* filename) {
+    if (!aml || !filename || !*filename) return {};
+
+    const char* dataPath = aml->GetAndroidDataPath();
+    if (!dataPath || !*dataPath) return {};
+
+    std::string path(dataPath);
+    if (path.back() != '/') path += '/';
+    path += "DrezzRadioWheel/assets/";
+    path += filename;
+    return path;
+}
+
 void EnsureButtonTexture() {
     if (g_buttonTextureAttempted) return;
+    const std::string path = BuildTexturePath("radio_button.png");
+    if (path.empty()) return;
     g_buttonTextureAttempted = true;
-    g_buttonSprite.SetTexture(DREZZ_RADIO_BUTTON_TEXTURE);
+    g_buttonSprite.SetTexture(path.c_str());
 }
 
 void EnsureWheelTexture() {
     if (g_wheelTextureAttempted) return;
+    const std::string path = BuildTexturePath("radio_wheel_base.png");
+    if (path.empty()) return;
     g_wheelTextureAttempted = true;
-    g_wheelSprite.SetTexture(DREZZ_RADIO_WHEEL_TEXTURE);
+    g_wheelSprite.SetTexture(path.c_str());
 }
 
 float NormalizeX(int x) {
