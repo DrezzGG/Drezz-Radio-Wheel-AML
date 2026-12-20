@@ -268,8 +268,21 @@ void EnsureButtonTexture() {
     if (g_buttonTextureAttempted) return;
     const std::string path = BuildTexturePath("Texture/Button_RW.png");
     if (path.empty()) return;
+
+    // Do not ask RenderWare to decode a missing file. Keep retrying on later
+    // HUD frames so an asset copied after first launch can still be detected.
+    struct stat info {};
+    if (stat(path.c_str(), &info) != 0 || !S_ISREG(info.st_mode)) {
+        return;
+    }
+
     g_buttonTextureAttempted = true;
-    g_buttonSprite.SetTexture(path.c_str());
+    g_buttonSprite.SetTexture(const_cast<char*>(path.c_str()));
+    if (g_buttonSprite.m_pTexture) {
+        RW_LOGI("BUTTON_TEXTURE_READY: %s", path.c_str());
+    } else {
+        RW_LOGW("BUTTON_TEXTURE_LOAD_FAILED: %s", path.c_str());
+    }
 }
 
 void EnsureWheelTexture() {
@@ -410,8 +423,6 @@ void DrawLauncherButton() {
     const auto& config = g_controller.Button().GetConfig();
     if (!config.enabled || !config.visible) return;
 
-    EnsureButtonTexture();
-    if (!g_buttonSprite.m_pTexture) return;
     const float screenW = static_cast<float>(RsGlobal.maximumWidth);
     const float screenH = static_cast<float>(RsGlobal.maximumHeight);
     if (screenW <= 0.0f || screenH <= 0.0f) return;
@@ -421,10 +432,36 @@ void DrawLauncherButton() {
     const float y = bounds.top * screenH;
     const float width = (bounds.right - bounds.left) * screenW;
     const float height = (bounds.bottom - bounds.top) * screenH;
-    const CRGBA tint = g_controller.Button().IsPressed()
-        ? CRGBA(210, 210, 210, 255)
-        : CRGBA(255, 255, 255, 255);
-    g_buttonSprite.Draw(x, y, width, height, tint);
+    if (width <= 0.0f || height <= 0.0f) return;
+
+    const bool pressed = g_controller.Button().IsPressed();
+
+    // Always draw a native RenderWare button surface first. This makes the
+    // launcher visible and testable even when the optional PNG is absent or
+    // cannot be decoded on a particular device/GPU.
+    const CRect buttonRect(x, y + height, x + width, y);
+    const CRGBA border = pressed
+        ? CRGBA(255, 255, 255, 235)
+        : CRGBA(35, 35, 35, 225);
+    const CRGBA fill = pressed
+        ? CRGBA(70, 150, 220, 235)
+        : CRGBA(18, 24, 32, 205);
+    CSprite2d::DrawRect(buttonRect, border);
+    const float insetX = std::max(1.0f, width * 0.07f);
+    const float insetY = std::max(1.0f, height * 0.04f);
+    const CRect innerRect(
+        x + insetX, y + height - insetY,
+        x + width - insetX, y + insetY);
+    CSprite2d::DrawRect(innerRect, fill);
+
+    // Prefer the user's original artwork whenever it is available.
+    EnsureButtonTexture();
+    if (g_buttonSprite.m_pTexture) {
+        const CRGBA tint = pressed
+            ? CRGBA(210, 225, 245, 255)
+            : CRGBA(255, 255, 255, 255);
+        g_buttonSprite.Draw(x, y, width, height, tint);
+    }
 }
 
 } // namespace
