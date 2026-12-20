@@ -41,10 +41,10 @@ tests/                 Host-side tests
 
 ## Input behavior
 
-The launcher uses normalized screen coordinates. Holding the launcher opens the
-wheel; moving the finger selects one of 12 sectors; releasing confirms the
-current core selection. Cancelling the touch closes the interaction. The
-selection marker is positioned around the wheel using the selected slot index.
+The launcher uses normalized screen coordinates. GTA SA DOWN opens the wheel,
+HOLD movement selects one of 12 sectors, and UP confirms the current selection.
+The selection marker is positioned around the wheel using the selected slot
+index. A distinct system-cancel event is not yet mapped.
 
 See [BUTTON_COMPONENT.md](docs/BUTTON_COMPONENT.md) and
 [AML_ADAPTER.md](docs/AML_ADAPTER.md).
