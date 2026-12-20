@@ -56,7 +56,7 @@ See [BUTTON_COMPONENT.md](docs/BUTTON_COMPONENT.md) and
 The adapter loads its original PNG textures from the app-specific AML files
 directory using `aml->GetAndroidDataPath()`:
 `DrezzRadioWheel/assets/radio_wheel_base.png` and
-`DrezzRadioWheel/assets/radio_button.png`.
+`DrezzRadioWheel/assets/radio_button.png`. Runtime configuration is read from\n`DrezzRadioWheel/RadioWheel.ini`; missing or invalid values fall back to safe defaults.\nThe parser applies Enabled, launcher visibility, button hold behavior and geometry,\nslot count, wheel scale, and touch dead zone. Gamepad and Behavior sections are\nreserved and are not active yet.
 
 The Android build produces verified ARMv7 and ARM64 shared libraries. The
 workflow artifact contains both libraries and a ready-to-extract package.
