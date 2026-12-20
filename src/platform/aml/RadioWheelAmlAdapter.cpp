@@ -2,6 +2,8 @@
 
 #include "../../core/RadioWheelInputController.h"
 
+#include <cmath>
+
 #include <mod/amlmod.h>
 #include <aml-psdk/game_sa/Events.h>
 #include <aml-psdk/game_sa/engine/RsGlobal.h>
