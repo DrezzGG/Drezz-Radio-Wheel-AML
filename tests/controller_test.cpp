@@ -15,8 +15,11 @@ int main() {
     assert(confirmed.confirmedSlot == 2);
     assert(!input.Wheel().IsOpen());
 
-    input.PointerDown(5, 0.90f, 0.55f);
-    auto cancelled = input.PointerUp(5, 0.70f, 0.55f);
+    drezz::radio::RadioWheelButtonConfig tapConfig;
+    tapConfig.holdToOpen = false;
+    drezz::radio::RadioWheelInputController tapInput(8, tapConfig);
+    tapInput.PointerDown(5, 0.90f, 0.55f);
+    auto cancelled = tapInput.PointerUp(5, 0.70f, 0.55f);
     assert(cancelled.action == drezz::radio::ButtonAction::CancelSelection);
     assert(!input.Wheel().IsOpen());
     return 0;
