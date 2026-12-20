@@ -7,20 +7,24 @@ An original Android Mod Loader radio-wheel project for GTA San Andreas.
 
 ## Current implementation stage
 
-The first refactor stage focuses on the new on-screen launcher button and its
-connection to the radio-wheel state.
+The current milestone connects the launcher to a first rendered wheel surface and
+12-slot directional selection.
 
 - [x] Original wheel and button PNG artwork
 - [x] Platform-independent radio-wheel selection state
 - [x] Launcher button hitbox and pointer capture
 - [x] Touch press / release / cancel action contract
 - [x] Controller connects button actions to wheel open / confirm / cancel
-- [x] Configurable normalized button position and size
 - [x] Host-side tests for wheel, button and controller logic
 - [x] Initial RenderWare launcher sprite adapter (`CSprite2d`)
 - [x] AML touchscreen callback adapter (serialized through `ThreadSyncer`)
-- [ ] Gamepad launcher mapping
+- [x] Wheel base sprite rendering when open
+- [x] Aspect-corrected touch direction mapping for 12 slots
+- [x] Selected-sector marker rendering
+- [x] Cardinal-direction tests for the 12-slot selector
+- [ ] Station labels / artwork mapping
 - [ ] Verified GTA SA radio-retune adapter
+- [ ] Config.ini loading and texture packaging
 - [ ] ARMv7/ARM64 plugin build and in-game tests
 
 ## Project layout
@@ -35,25 +39,30 @@ tests/                 Host-side tests
 .github/workflows/     GitHub Actions core test
 ```
 
-## Launcher button behavior
+## Input behavior
 
-The launcher uses normalized screen coordinates. Touching inside its hitbox
-opens the wheel; moving the finger updates the pressed visual state; releasing
-inside confirms the selected slot; releasing outside cancels. Pointer capture
-prevents a second finger from interfering with the active touch.
+The launcher uses normalized screen coordinates. Holding the launcher opens the
+wheel; moving the finger selects one of 12 sectors; releasing confirms the
+current core selection. Cancelling the touch closes the interaction. The
+selection marker is positioned around the wheel using the selected slot index.
 
-See [BUTTON_COMPONENT.md](docs/BUTTON_COMPONENT.md) and [AML_ADAPTER.md](docs/AML_ADAPTER.md).
+See [BUTTON_COMPONENT.md](docs/BUTTON_COMPONENT.md) and
+[AML_ADAPTER.md](docs/AML_ADAPTER.md).
 
 ## Integration boundary
 
-The platform adapter now connects AML touch events to the tested core and draws
-the launcher PNG through `CSprite2d`. The button texture is expected at
-`DrezzRadioWheel/radio_button.png` in the game's working directory. The wheel
-itself, gamepad input, station switching, packaging, and ARMv7/ARM64 builds are
-still pending. The plugin is not installable yet.
+The adapter now draws the wheel base texture and a selection marker through
+`CSprite2d`. It expects `DrezzRadioWheel/radio_wheel_base.png` and
+`DrezzRadioWheel/radio_button.png` in the game's working directory. Texture
+deployment is not automated.
 
-Artwork is original and does not include Void Radio Wheel textures, station
-logos, game files, or decompiled third-party code.
+The radio station is not changed yet: the selected slot is still a core
+selection index, not a verified GTA SA station ID. The platform adapter is not
+part of the host-only CI target and has not been compiled against the Android
+NDK/AML PSDK. No installable ARMv7/ARM64 libraries are available yet.
+
+Artwork is original and does not include third-party station logos, game files,
+or decompiled third-party code.
 
 ## References
 
