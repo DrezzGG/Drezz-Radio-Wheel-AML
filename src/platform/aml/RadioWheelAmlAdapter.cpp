@@ -11,6 +11,7 @@
 #include <android/log.h>
 #include <jni.h>
 #include <algorithm>
+#include <atomic>
 
 
 #include <mod/amlmod.h>
@@ -50,6 +51,7 @@ std::array<bool, RadioWheelRuntimeConfig::kStationCount> g_stationTextureAttempt
 bool g_buttonTextureAttempted = false;
 bool g_wheelTextureAttempted = false;
 jobject g_soundPlayer = nullptr;
+std::atomic<bool> g_gameplayReady{false};
 
 std::string BuildTexturePath(const char* relativePath) {
     if (!::aml || !relativePath || !*relativePath) return {};
@@ -262,6 +264,7 @@ void UpdateSelectionFromTouch(float nx, float ny) {
 }
 
 void HandleTouch(int actionType, int pointerId, int x, int y) {
+    if (!g_gameplayReady.load(std::memory_order_acquire)) return;
     const float nx = NormalizeX(x);
     const float ny = NormalizeY(y);
     switch (actionType) {
@@ -300,6 +303,7 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
 }
 
 void DrawRadioWheel() {
+    if (!g_gameplayReady.load(std::memory_order_acquire)) return;
     if (!g_controller.Wheel().IsOpen()) return;
     const float screenW = static_cast<float>(RsGlobal.maximumWidth);
     const float screenH = static_cast<float>(RsGlobal.maximumHeight);
@@ -346,6 +350,7 @@ void DrawRadioWheel() {
 }
 
 void DrawLauncherButton() {
+    if (!g_gameplayReady.load(std::memory_order_acquire)) return;
     if (g_controller.Wheel().IsOpen()) return;
     const auto& config = g_controller.Button().GetConfig();
     if (!config.enabled || !config.visible) return;
@@ -375,7 +380,25 @@ void RegisterRadioWheelAmlAdapter() {
     RW_LOGI("CONFIG_LOADED: launcher=%s sounds=%s volume=%.2f",
         g_config.showLauncherButton ? "enabled" : "disabled",
         g_config.enableSounds ? "enabled" : "disabled", g_config.soundVolume);
+    // Keep the overlay completely inactive in the front-end and loading menus.
+    // Stage 3 is reached only after the game world has been initialized.
+    Events::initGameStage3Event += []() {
+        g_gameplayReady.store(true, std::memory_order_release);
+        RW_LOGI("GAMEPLAY_READY: radio wheel enabled");
+    };
+    Events::shutdownGameEvent.before += []() {
+        g_gameplayReady.store(false, std::memory_order_release);
+        g_controller = RadioWheelInputController(
+            g_config.stationSlots, g_config.MakeButtonConfig());
+        RW_LOGI("GAMEPLAY_STOPPED: radio wheel input and overlay disabled");
+    };
+    Events::restartGameEvent += []() {
+        g_gameplayReady.store(false, std::memory_order_release);
+        g_controller = RadioWheelInputController(
+            g_config.stationSlots, g_config.MakeButtonConfig());
+    };
     Events::touchScreenEvent += [](int actionType, int trackNum, int x, int y) {
+        if (!g_gameplayReady.load(std::memory_order_acquire)) return;
         ThreadSyncer::PushToMain([=]() {
             HandleTouch(actionType, trackNum, x, y);
         });
