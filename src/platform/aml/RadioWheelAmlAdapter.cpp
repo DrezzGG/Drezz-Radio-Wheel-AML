@@ -6,10 +6,14 @@
 #include <aml-psdk/game_sa/Events.h>
 #include <aml-psdk/game_sa/engine/RsGlobal.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
-#include <aml-psdk/game_sa/utils/ThreadSyncer.h>
+#include <aml-psdk/utils/ThreadSyncer.h>
 
 #ifndef DREZZ_RADIO_BUTTON_TEXTURE
 #define DREZZ_RADIO_BUTTON_TEXTURE "DrezzRadioWheel/radio_button.png"
+#endif
+
+#ifndef DREZZ_RADIO_WHEEL_TEXTURE
+#define DREZZ_RADIO_WHEEL_TEXTURE "DrezzRadioWheel/radio_wheel_base.png"
 #endif
 
 namespace drezz::radio::aml {
@@ -19,15 +23,26 @@ constexpr int kActionDown = 0;
 constexpr int kActionUp = 1;
 constexpr int kActionMove = 2;
 constexpr int kActionCancel = 3;
+constexpr float kWheelDiameterScale = 0.78f;
+constexpr float kSelectionRadiusScale = 0.39f;
+constexpr float kSelectionMarkerScale = 0.095f;
 
 RadioWheelInputController g_controller;
 CSprite2d g_buttonSprite;
-bool g_textureAttempted = false;
+CSprite2d g_wheelSprite;
+bool g_buttonTextureAttempted = false;
+bool g_wheelTextureAttempted = false;
 
 void EnsureButtonTexture() {
-    if (g_textureAttempted) return;
-    g_textureAttempted = true;
+    if (g_buttonTextureAttempted) return;
+    g_buttonTextureAttempted = true;
     g_buttonSprite.SetTexture(DREZZ_RADIO_BUTTON_TEXTURE);
+}
+
+void EnsureWheelTexture() {
+    if (g_wheelTextureAttempted) return;
+    g_wheelTextureAttempted = true;
+    g_wheelSprite.SetTexture(DREZZ_RADIO_WHEEL_TEXTURE);
 }
 
 float NormalizeX(int x) {
@@ -40,6 +55,20 @@ float NormalizeY(int y) {
     return height > 0 ? static_cast<float>(y) / static_cast<float>(height) : 0.0f;
 }
 
+void UpdateSelectionFromTouch(float nx, float ny) {
+    if (!g_controller.Wheel().IsOpen()) return;
+
+    const float screenW = static_cast<float>(RsGlobal.maximumWidth);
+    const float screenH = static_cast<float>(RsGlobal.maximumHeight);
+    const float minDimension = screenW < screenH ? screenW : screenH;
+    if (minDimension <= 0.0f) return;
+
+    // Convert to a circular, aspect-corrected vector around screen center.
+    const float x = (nx - 0.5f) * screenW / (minDimension * 0.5f);
+    const float y = (ny - 0.5f) * screenH / (minDimension * 0.5f);
+    g_controller.UpdateWheelDirection(x, y, 0.18f);
+}
+
 void HandleTouch(int actionType, int pointerId, int x, int y) {
     const float nx = NormalizeX(x);
     const float ny = NormalizeY(y);
@@ -49,9 +78,11 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
             g_controller.PointerDown(pointerId, nx, ny);
             break;
         case kActionMove:
+            UpdateSelectionFromTouch(nx, ny);
             g_controller.PointerMove(pointerId, nx, ny);
             break;
         case kActionUp:
+            UpdateSelectionFromTouch(nx, ny);
             g_controller.PointerUp(pointerId, nx, ny);
             break;
         case kActionCancel:
@@ -62,7 +93,55 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
     }
 }
 
+void DrawRadioWheel() {
+    if (!g_controller.Wheel().IsOpen()) return;
+
+    const float screenW = static_cast<float>(RsGlobal.maximumWidth);
+    const float screenH = static_cast<float>(RsGlobal.maximumHeight);
+    const float minDimension = screenW < screenH ? screenW : screenH;
+    if (minDimension <= 0.0f) return;
+
+    EnsureWheelTexture();
+    if (g_wheelSprite.m_pTexture) {
+        const float diameter = minDimension * kWheelDiameterScale;
+        g_wheelSprite.Draw(
+            (screenW - diameter) * 0.5f,
+            (screenH - diameter) * 0.5f,
+            diameter,
+            diameter,
+            CRGBA(255, 255, 255, 235));
+    }
+
+    // Reuse the project's own button artwork as a lightweight selection marker.
+    EnsureButtonTexture();
+    if (!g_buttonSprite.m_pTexture) return;
+
+    constexpr float kTwoPi = 6.28318530717958647692f;
+    const int slotCount = g_controller.Wheel().SlotCount();
+    const int selected = g_controller.Wheel().SelectedSlot();
+    if (slotCount <= 0 || selected < 0) return;
+
+    const float angle = kTwoPi * static_cast<float>(selected) /
+        static_cast<float>(slotCount);
+    const float centerX = screenW * 0.5f;
+    const float centerY = screenH * 0.5f;
+    const float markerCenterX = centerX + std::sin(angle) *
+        minDimension * kSelectionRadiusScale;
+    const float markerCenterY = centerY - std::cos(angle) *
+        minDimension * kSelectionRadiusScale;
+    const float markerSize = minDimension * kSelectionMarkerScale;
+
+    g_buttonSprite.Draw(
+        markerCenterX - markerSize * 0.5f,
+        markerCenterY - markerSize * 0.5f,
+        markerSize,
+        markerSize,
+        CRGBA(255, 255, 255, 255));
+}
+
 void DrawLauncherButton() {
+    if (g_controller.Wheel().IsOpen()) return;
+
     const auto& config = g_controller.Button().GetConfig();
     if (!config.enabled || !config.visible) return;
 
@@ -90,20 +169,22 @@ void DrawLauncherButton() {
 
 void RegisterRadioWheelAmlAdapter() {
     Events::touchScreenEvent += [](int actionType, int trackNum, int x, int y) {
-        // AML touch callbacks may arrive outside the game thread. All core state
-        // mutation is serialized onto the main thread before draw callbacks read it.
+        // Serialize touch-state changes onto the game thread before HUD rendering.
         ThreadSyncer::PushToMain([=]() {
             HandleTouch(actionType, trackNum, x, y);
         });
     };
 
     Events::drawHudEvent += []() {
+        DrawRadioWheel();
         DrawLauncherButton();
     };
 
     Events::shutdownRwEvent += []() {
         g_buttonSprite.Delete();
-        g_textureAttempted = false;
+        g_wheelSprite.Delete();
+        g_buttonTextureAttempted = false;
+        g_wheelTextureAttempted = false;
     };
 }
 
