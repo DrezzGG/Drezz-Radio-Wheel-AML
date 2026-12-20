@@ -57,12 +57,11 @@ jobs:
 
       - name: Package plugin and original configuration
         run: |
-          mkdir -p dist/DrezzRadioWheel/files/Drezz
+          mkdir -p dist/DrezzRadioWheel/files/Drezz/RadioWheel
           cp build/libs/armeabi-v7a/libDrezzRadioWheel.so dist/DrezzRadioWheel/
           cp build/libs/arm64-v8a/libDrezzRadioWheel64.so dist/DrezzRadioWheel/
-          cp -R files/Drezz/RadioWheel dist/DrezzRadioWheel/files/Drezz/
-          mkdir -p dist/DrezzRadioWheel/files/Drezz/RadioWheel/Texture
-          mkdir -p dist/DrezzRadioWheel/files/Drezz/RadioWheel/audio
+          cp files/Drezz/RadioWheel/DrezzRadioWheel.ini dist/DrezzRadioWheel/files/Drezz/RadioWheel/
+          cp files/Drezz/RadioWheel/RadioNames.ini dist/DrezzRadioWheel/files/Drezz/RadioWheel/
           cp README.md docs/AML_ADAPTER.md dist/DrezzRadioWheel/
           cd dist
           zip -r DrezzRadioWheel-AML-SourceBuild.zip DrezzRadioWheel
