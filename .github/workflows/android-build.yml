@@ -61,7 +61,7 @@ jobs:
           cp build/libs/armeabi-v7a/libDrezzRadioWheel.so dist/DrezzRadioWheel/
           cp build/libs/arm64-v8a/libDrezzRadioWheel64.so dist/DrezzRadioWheel/
           cp assets/textures/radio_button.png dist/DrezzRadioWheel/files/DrezzRadioWheel/assets/
-          cp assets/textures/radio_wheel_base.png dist/DrezzRadioWheel/assets/DrezzRadioWheel/
+          cp assets/textures/radio_wheel_base.png dist/DrezzRadioWheel/files/DrezzRadioWheel/assets/
           cp README.md docs/AML_ADAPTER.md dist/DrezzRadioWheel/
           cd dist
           zip -r DrezzRadioWheel-AML.zip DrezzRadioWheel
