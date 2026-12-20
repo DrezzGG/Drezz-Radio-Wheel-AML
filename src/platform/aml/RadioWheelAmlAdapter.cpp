@@ -23,10 +23,10 @@
 namespace drezz::radio::aml {
 namespace {
 
-constexpr int kActionDown = 0;
+// GTA SA touch enum (e_touch): NONE=0, UP=1, DOWN=2, HOLD=3.
 constexpr int kActionUp = 1;
-constexpr int kActionMove = 2;
-constexpr int kActionCancel = 3;
+constexpr int kActionDown = 2;
+constexpr int kActionHold = 3;
 constexpr float kWheelDiameterScale = 0.78f;
 constexpr float kSelectionRadiusScale = 0.39f;
 constexpr float kSelectionMarkerScale = 0.095f;
@@ -81,7 +81,7 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
         case kActionDown:
             g_controller.PointerDown(pointerId, nx, ny);
             break;
-        case kActionMove:
+        case kActionHold:
             UpdateSelectionFromTouch(nx, ny);
             g_controller.PointerMove(pointerId, nx, ny);
             break;
@@ -97,9 +97,6 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
             }
             break;
         }
-        case kActionCancel:
-            g_controller.PointerCancel(pointerId);
-            break;
         default:
             break;
     }
