@@ -37,8 +37,8 @@ at build time with `DREZZ_RADIO_WHEEL_TEXTURE` and
   `CAudioEngine::RetuneRadio` when a slot is confirmed. The 12 wheel slots map
   to PSDK radio IDs `RS_CLASSIC_HIP_HOP` through `RS_MP3` (IDs 1 through 12).
 - Station labels and the Off option are not included in the 12-sector mapping.
-- Selection follows touch movement while the wheel is open. The existing
-  launcher pointer capture still controls open/confirm/cancel behavior.
+- Selection follows HOLD movement while the wheel is open. UP confirms the
+  selection. The exposed touch enum does not provide a separate cancel action.
 - Texture deployment into the final mod package is not automated yet.
 - The PSDK adapter is not part of the host-only core test target, so it still
   requires an NDK/AML PSDK build to verify ABI and linker compatibility.
