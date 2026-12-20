@@ -24,8 +24,10 @@ The current milestone connects the launcher to a first rendered wheel surface an
 - [x] Cardinal-direction tests for the 12-slot selector
 - [ ] Station labels / artwork mapping
 - [x] PSDK radio ID mapping and retune call on confirmed selection
-- [ ] Config.ini loading and texture packaging
-- [ ] ARMv7/ARM64 plugin build and in-game tests
+- [ ] Config.ini runtime loading
+- [x] Texture packaging for the AML app files directory
+- [x] ARMv7/ARM64 NDK build and ELF verification
+- [ ] In-game tests on ARMv7 and ARM64
 
 ## Project layout
 
@@ -51,16 +53,21 @@ See [BUTTON_COMPONENT.md](docs/BUTTON_COMPONENT.md) and
 
 ## Integration boundary
 
-The adapter now draws the wheel base texture and a selection marker through
-`CSprite2d`. It expects `DrezzRadioWheel/radio_wheel_base.png` and
-`DrezzRadioWheel/radio_button.png` in the game's working directory. Texture
-deployment is not automated.
+The adapter loads its original PNG textures from the app-specific AML files
+directory using `aml->GetAndroidDataPath()`:
+`DrezzRadioWheel/assets/radio_wheel_base.png` and
+`DrezzRadioWheel/assets/radio_button.png`.
+
+The Android build produces verified ARMv7 and ARM64 shared libraries. The
+workflow artifact contains both libraries and a ready-to-extract package.
+Copy the ABI-matching `.so` into the existing AML mods folder, then copy the
+package's `files/DrezzRadioWheel` directory into the game's app-specific
+`Android/data/<package>/files/` directory. In-game behavior has not yet been
+tested.
 
 The adapter maps the 12 selected sectors to PSDK radio IDs 1 through 12 and
 calls `CAudioEngine::RetuneRadio` after confirmation. The mapping excludes the
-Police Band internal ID and the separate Off state. The platform adapter is not
-part of the host-only CI target and has not been compiled against the Android
-NDK/AML PSDK. No installable ARMv7/ARM64 libraries are available yet.
+Police Band internal ID and the separate Off state.
 
 Artwork is original and does not include third-party station logos, game files,
 or decompiled third-party code.
