@@ -21,6 +21,6 @@ int main() {
     tapInput.PointerDown(5, 0.90f, 0.55f);
     auto cancelled = tapInput.PointerUp(5, 0.70f, 0.55f);
     assert(cancelled.action == drezz::radio::ButtonAction::CancelSelection);
-    assert(!input.Wheel().IsOpen());
+    assert(!tapInput.Wheel().IsOpen());
     return 0;
 }
