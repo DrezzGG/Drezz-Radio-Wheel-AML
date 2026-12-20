@@ -175,14 +175,69 @@ void LoadRuntimeConfig() {
     if (::aml) {
         const char* dataPath = ::aml->GetAndroidDataPath();
         if (dataPath && *dataPath) {
-            std::string base(dataPath);
-            if (base.back() != '/') base += '/';
-            base += "Drezz/RadioWheel/";
-            std::ifstream configFile(base + "DrezzRadioWheel.ini");
-            std::ifstream namesFile(base + "RadioNames.ini");
+            std::string root(dataPath);
+            if (root.back() != '/') root += '/';
+
+            // User-editable config requested for the AML configs/net folder.
+            const std::string configsDir = root + "configs";
+            const std::string netDir = configsDir + "/net";
+            const std::string configPath =
+                netDir + "/net.void.drezzradiowheel.ini";
+            ::mkdir(configsDir.c_str(), 0755);
+            ::mkdir(netDir.c_str(), 0755);
+
+            std::ifstream configFile(configPath);
+            if (!configFile.good()) {
+                std::ofstream defaults(configPath);
+                if (defaults.good()) {
+                    defaults
+                        << "; Drezz Radio Wheel AML configuration\n"
+                        << "; Edit values, then restart GTA San Andreas.\n\n"
+                        << "[configs]\n"
+                        << "ShowRadioWheelButton = 1\n"
+                        << "RadioWheelButtonX = 0.93\n"
+                        << "RadioWheelButtonY = 0.56\n"
+                        << "RadioWheelButtonWidth = 0.10\n"
+                        << "RadioWheelButtonHeight = 0.18\n"
+                        << "RadioWheelButtonHitboxPadding = 0.0\n"
+                        << "EnableSounds = 0\n"
+                        << "SoundVolume = 1.0\n"
+                        << "CenterX = 320\n"
+                        << "CenterY = 224\n"
+                        << "WheelRadius = 145\n"
+                        << "IconSize = 36\n\n"
+                        << "[slots]\n"
+                        << "PLAYBACK_slot = 0\n"
+                        << "KROSE_slot = 1\n"
+                        << "KDST_slot = 2\n"
+                        << "BOUNCE_slot = 3\n"
+                        << "SFUR_slot = 4\n"
+                        << "RLS_slot = 5\n"
+                        << "RADIOX_slot = 7\n"
+                        << "CSR_slot = 8\n"
+                        << "KJAH_slot = 9\n"
+                        << "MASTER_slot = 10\n"
+                        << "WCTR_slot = 11\n"
+                        << "OFF_slot = 6\n"
+                        << "TPLAYER_slot = 5\n";
+                    RW_LOGI("CONFIG_CREATED: %s", configPath.c_str());
+                } else {
+                    RW_LOGW("CONFIG_CREATE_FAILED: %s", configPath.c_str());
+                }
+                configFile.close();
+                configFile.open(configPath);
+            }
+
+            // Keep custom station names in the existing asset directory.
+            const std::string namesPath =
+                root + "Drezz/RadioWheel/RadioNames.ini";
+            std::ifstream namesFile(namesPath);
             if (configFile.good()) {
                 g_config = RadioWheelRuntimeConfig::Load(
                     configFile, namesFile.good() ? &namesFile : nullptr);
+                RW_LOGI("CONFIG_PATH: %s", configPath.c_str());
+            } else {
+                RW_LOGW("CONFIG_OPEN_FAILED: %s", configPath.c_str());
             }
         }
     }
