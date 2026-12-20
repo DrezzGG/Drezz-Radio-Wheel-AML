@@ -33,8 +33,10 @@ at build time with `DREZZ_RADIO_WHEEL_TEXTURE` and
 
 ## Current limitations
 
-- This stage draws the base artwork and a selected-slot marker; it does not
-  yet label stations or confirm a GTA SA station change.
+- This stage draws the base artwork and selected-slot marker, then calls
+  `CAudioEngine::RetuneRadio` when a slot is confirmed. The 12 wheel slots map
+  to PSDK radio IDs `RS_CLASSIC_HIP_HOP` through `RS_MP3` (IDs 1 through 12).
+- Station labels and the Off option are not included in the 12-sector mapping.
 - Selection follows touch movement while the wheel is open. The existing
   launcher pointer capture still controls open/confirm/cancel behavior.
 - Texture deployment into the final mod package is not automated yet.
