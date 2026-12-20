@@ -14,7 +14,7 @@ LOCAL_SRC_FILES := \
     src/platform/aml/RadioWheelAmlAdapter.cpp \
     src/core/RadioWheelState.cpp \
     src/core/RadioWheelButton.cpp \
-    src/core/RadioWheelInputController.cpp \\
+    src/core/RadioWheelInputController.cpp \
     src/core/RadioWheelConfig.cpp
 
 LOCAL_C_INCLUDES += \
