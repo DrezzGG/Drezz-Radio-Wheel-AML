@@ -1,84 +1,71 @@
 # Drezz Radio Wheel AML
 
-An original Android Mod Loader radio-wheel project for GTA San Andreas.
+Android Mod Loader radio-wheel plugin for GTA San Andreas.
 
 **Targets:** GTA SA Android ARMv7 and ARM64.  
 **Author:** Drezz.
 
-## Current implementation stage
+## Current implementation
 
-The current milestone connects the launcher to a first rendered wheel surface and
-12-slot directional selection.
+The AML adapter now targets the original Drezz Radio Wheel file layout and 13 radio sectors.
 
-- [x] Original wheel and button PNG artwork
-- [x] Platform-independent radio-wheel selection state
-- [x] Launcher button hitbox and pointer capture
-- [x] Touch press / release / cancel action contract
-- [x] Controller connects button actions to wheel open / confirm / cancel
-- [x] Host-side tests for wheel, button and controller logic
-- [x] Initial RenderWare launcher sprite adapter (`CSprite2d`)
-- [x] AML touchscreen callback adapter (serialized through `ThreadSyncer`)
-- [x] Wheel base sprite rendering when open
-- [x] Aspect-corrected touch direction mapping for 12 slots
-- [x] Selected-sector marker rendering
-- [x] Cardinal-direction tests for the 12-slot selector
-- [ ] Station labels / artwork mapping
-- [x] PSDK radio ID mapping and retune call on confirmed selection
-- [x] Runtime loading for General, Button and Wheel settings\n- [ ] Gamepad and Behavior settings (reserved; not active yet)
-- [x] Texture packaging for the AML app files directory
-- [x] ARMv7/ARM64 NDK build and ELF verification
+- [x] Original INI format parser: `DrezzRadioWheel.ini`
+- [x] Original station-name parser: `RadioNames.ini`
+- [x] 13-sector station mapping, including User Track and Radio Off
+- [x] Configurable station order and User Track / Off positions
+- [x] Launcher touch hitbox and pointer capture
+- [x] RenderWare wheel base, launcher and station-icon rendering
+- [x] PSDK radio ID retune on selection
+- [x] Host-side tests for config and input logic
+- [ ] Original PNG and MP3 assets committed under the exact app files path
+- [ ] Original open / close / select sound playback
 - [ ] In-game tests on ARMv7 and ARM64
 
-## Project layout
+## Required Android files layout
+
+The plugin reads files from the app-specific AML files directory:
 
 ```text
-assets/textures/       Original PNG UI artwork
-config/                RadioWheel.ini
-docs/                  Component and integration notes
-src/core/              Platform-independent C++17 logic
-src/platform/aml/      AML touch and RenderWare bridge
-tests/                 Host-side tests
-.github/workflows/     GitHub Actions core test
+Android/data/<game-package>/files/
+└── Drezz/
+    └── RadioWheel/
+        ├── DrezzRadioWheel.ini
+        ├── RadioNames.ini
+        ├── Texture/
+        │   ├── Button_RW.png
+        │   ├── circle.png
+        │   ├── radio_BOUNCE.png
+        │   ├── radio_CSR.png
+        │   ├── radio_KDST.png
+        │   ├── radio_KJAH.png
+        │   ├── radio_KROSE.png
+        │   ├── radio_MASTER.png
+        │   ├── radio_OFF.png
+        │   ├── radio_PLAYBACK.png
+        │   ├── radio_RADIOX.png
+        │   ├── radio_RLS.png
+        │   ├── radio_SFUR.png
+        │   ├── radio_TPLAYER.png
+        │   └── radio_WCTR.png
+        └── audio/
+            ├── open.mp3
+            ├── close.mp3
+            └── select.mp3
 ```
 
-## Input behavior
+The original configuration uses `[configs]` and `[slots]`. User Track is inserted at `TPLAYER_slot`; the Off sector remains at `OFF_slot`. The adapter resolves station IDs through the configured slot order rather than assuming that wheel-sector order equals the GTA radio enum order.
 
-The launcher uses normalized screen coordinates. GTA SA DOWN opens the wheel,
-HOLD movement selects one of 12 sectors, and UP confirms the current selection.
-The selection marker is positioned around the wheel using the selected slot
-index. A distinct system-cancel event is not yet mapped.
+## Build
 
-See [BUTTON_COMPONENT.md](docs/BUTTON_COMPONENT.md) and
-[AML_ADAPTER.md](docs/AML_ADAPTER.md).
+GitHub Actions builds `libDrezzRadioWheel.so` for ARMv7 and `libDrezzRadioWheel64.so` for ARM64. A successful native build does not replace the required in-game validation.
 
-## Integration boundary
+## Current limitations
 
-The adapter loads its original PNG textures from the app-specific AML files
-directory using `aml->GetAndroidDataPath()`:
-`DrezzRadioWheel/assets/radio_wheel_base.png` and
-`DrezzRadioWheel/assets/radio_button.png`. Runtime configuration is read from\n`DrezzRadioWheel/RadioWheel.ini`; missing or invalid values fall back to safe defaults.\nThe parser applies Enabled, launcher visibility, button hold behavior and geometry,\nslot count, wheel scale, and touch dead zone. Gamepad and Behavior sections are\nreserved and are not active yet.
-
-The Android build produces verified ARMv7 and ARM64 shared libraries. The
-workflow artifact contains both libraries and a ready-to-extract package.
-Copy the ABI-matching `.so` into the existing AML mods folder, then copy the
-package's `files/DrezzRadioWheel` directory into the game's app-specific
-`Android/data/<package>/files/` directory. In-game behavior has not yet been
-tested.
-
-The adapter maps the 12 selected sectors to PSDK radio IDs 1 through 12 and
-calls `CAudioEngine::RetuneRadio` after confirmation. The mapping excludes the
-Police Band internal ID and the separate Off state.
-
-Artwork is original and does not include third-party station logos, game files,
-or decompiled third-party code.
+- The original MP3 files are identified and reserved in the package layout, but audio playback has not been implemented.
+- Filter, slow-motion, keyboard, scroll-wheel and passenger options in the original INI are not active in this AML adapter.
+- Original artwork still needs to be committed into the repository before the Android package can be considered complete.
 
 ## References
 
 - [AML Plugin SDK](https://github.com/AndroidModLoader/aml-psdk)
 - [AML development documentation](https://github.com/RusJJ/AndroidModLoader)
-- [GTA SA Online Radio](https://github.com/AndroidModLoader/GTASA_OnlineRadio)
-
-Third-party repositories are API research references only; their source is not
-copied into this project.
-
-Core validation runs through GitHub Actions on pushes and pull requests.
