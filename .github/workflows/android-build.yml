@@ -1,0 +1,76 @@
+name: AML Android Builds
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    name: Build AML plugin (ARMv7 + ARM64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout radio wheel source
+        uses: actions/checkout@v4
+
+      - name: Checkout AML PSDK
+        uses: actions/checkout@v4
+        with:
+          repository: AndroidModLoader/aml-psdk
+          path: deps/aml-psdk
+
+      - name: Checkout AML mod headers
+        uses: actions/checkout@v4
+        with:
+          repository: AndroidModLoader/AndroidModLoader
+          path: deps/AndroidModLoader
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: sdkmanager "ndk;27.2.12479018"
+
+      - name: Build both Android ABIs
+        run: |
+          "$ANDROID_HOME/ndk/27.2.12479018/ndk-build" \
+            -j2 \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=Android.mk \
+            NDK_APPLICATION_MK=Application.mk \
+            NDK_OUT=build/obj \
+            NDK_LIBS_OUT=build/libs
+
+      - name: Verify output libraries
+        run: |
+          test -s build/libs/armeabi-v7a/libDrezzRadioWheel.so
+          test -s build/libs/arm64-v8a/libDrezzRadioWheel64.so
+          file build/libs/armeabi-v7a/libDrezzRadioWheel.so
+          file build/libs/arm64-v8a/libDrezzRadioWheel64.so
+
+      - name: Package plugin and textures
+        run: |
+          mkdir -p dist/DrezzRadioWheel/assets/DrezzRadioWheel
+          cp build/libs/armeabi-v7a/libDrezzRadioWheel.so dist/DrezzRadioWheel/
+          cp build/libs/arm64-v8a/libDrezzRadioWheel64.so dist/DrezzRadioWheel/
+          cp assets/textures/radio_button.png dist/DrezzRadioWheel/assets/DrezzRadioWheel/
+          cp assets/textures/radio_wheel_base.png dist/DrezzRadioWheel/assets/DrezzRadioWheel/
+          cp README.md docs/AML_ADAPTER.md dist/DrezzRadioWheel/
+          cd dist
+          zip -r DrezzRadioWheel-AML.zip DrezzRadioWheel
+
+      - name: Upload ARM libraries and package
+        uses: actions/upload-artifact@v4
+        with:
+          name: DrezzRadioWheel-AML-Android
+          path: |
+            build/libs/armeabi-v7a/libDrezzRadioWheel.so
+            build/libs/arm64-v8a/libDrezzRadioWheel64.so
+            dist/DrezzRadioWheel-AML.zip
+          if-no-files-found: error
+          retention-days: 14
