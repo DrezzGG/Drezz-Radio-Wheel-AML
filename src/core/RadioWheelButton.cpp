@@ -51,7 +51,9 @@ ButtonAction RadioWheelButton::PointerUp(
         return ButtonAction::None;
     }
 
-    const bool confirm = releaseInside_ && config_.bounds.Contains(x, y);
+    const bool releasedInside = releaseInside_ && config_.bounds.Contains(x, y);
+    // Hold-to-open radial menus are selected by dragging and releasing anywhere.
+    const bool confirm = config_.holdToOpen || releasedInside;
     pointerId_ = -1;
     captured_ = false;
     pressed_ = false;
