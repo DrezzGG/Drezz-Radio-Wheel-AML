@@ -154,6 +154,10 @@ void PlayUiSound(const char* filename) {
     }
 
     g_soundPlayer = env->NewGlobalRef(player);
+    if (!g_soundPlayer) {
+        env->CallVoidMethod(player, release);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+    }
     env->DeleteLocalRef(player);
     env->DeleteLocalRef(playerClass);
     if (g_soundPlayer) RW_LOGI("AUDIO_PLAY_START: %s", filename);
