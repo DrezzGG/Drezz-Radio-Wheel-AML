@@ -2,28 +2,24 @@
 
 Android Mod Loader radio-wheel plugin for GTA San Andreas.
 
-**Targets:** GTA SA Android ARMv7 and ARM64.  
-**Author:** Drezz.
+**Author:** Drezz  
+**Targets:** Android ARMv7 (32-bit) and ARM64 (64-bit).
 
-## Current implementation
+## Implemented
 
-The AML adapter now targets the original Drezz Radio Wheel file layout and 13 radio sectors.
+- Original `DrezzRadioWheel.ini` and `RadioNames.ini` parsing.
+- 13 radio sectors, including User Track and Radio Off.
+- Configurable station order and User Track / Off positions.
+- On-screen launcher button with configurable normalized position, size, and touch hitbox.
+- Touch input capture and radio selection through the AML PSDK.
+- RenderWare wheel, launcher, and station-icon rendering.
+- Optional open, select, and close UI sounds through Android MediaPlayer JNI.
+- Audio asset existence diagnostics and runtime event logs.
+- Core config/input tests.
 
-- [x] Original INI format parser: `DrezzRadioWheel.ini`
-- [x] Original station-name parser: `RadioNames.ini`
-- [x] 13-sector station mapping, including User Track and Radio Off
-- [x] Configurable station order and User Track / Off positions
-- [x] Launcher touch hitbox and pointer capture
-- [x] RenderWare wheel base, launcher and station-icon rendering
-- [x] PSDK radio ID retune on selection
-- [x] Host-side tests for config and input logic
-- [ ] Original PNG and MP3 assets committed under the exact app files path
-- [ ] Original open / close / select sound playback
-- [ ] In-game tests on ARMv7 and ARM64
+## Required files on the device
 
-## Required Android files layout
-
-The plugin reads files from the app-specific AML files directory:
+Keep the original user-provided assets in this exact app-specific files directory:
 
 ```text
 Android/data/<game-package>/files/
@@ -34,36 +30,35 @@ Android/data/<game-package>/files/
         ├── Texture/
         │   ├── Button_RW.png
         │   ├── circle.png
-        │   ├── radio_BOUNCE.png
-        │   ├── radio_CSR.png
-        │   ├── radio_KDST.png
-        │   ├── radio_KJAH.png
-        │   ├── radio_KROSE.png
-        │   ├── radio_MASTER.png
-        │   ├── radio_OFF.png
-        │   ├── radio_PLAYBACK.png
-        │   ├── radio_RADIOX.png
-        │   ├── radio_RLS.png
-        │   ├── radio_SFUR.png
-        │   ├── radio_TPLAYER.png
-        │   └── radio_WCTR.png
+        │   └── radio_*.png
         └── audio/
             ├── open.mp3
             ├── close.mp3
             └── select.mp3
 ```
 
-The original configuration uses `[configs]` and `[slots]`. User Track is inserted at `TPLAYER_slot`; the Off sector remains at `OFF_slot`. The adapter resolves station IDs through the configured slot order rather than assuming that wheel-sector order equals the GTA radio enum order.
+**Important:** PNG and MP3 assets are intentionally not included in the GitHub build artifact. Keep the original asset folders already installed on the device; the plugin package supplies the native libraries and INI configuration only.
 
-## Build
+The original configuration uses `[configs]` and `[slots]`. User Track is inserted at `TPLAYER_slot`; Radio Off remains at `OFF_slot`.
 
-GitHub Actions builds `libDrezzRadioWheel.so` for ARMv7 and `libDrezzRadioWheel64.so` for ARM64. A successful native build does not replace the required in-game validation.
+## Build outputs
 
-## Current limitations
+GitHub Actions builds:
 
-- The original MP3 files are identified and reserved in the package layout, but audio playback has not been implemented.
-- Filter, slow-motion, keyboard, scroll-wheel and passenger options in the original INI are not active in this AML adapter.
-- Original artwork still needs to be committed into the repository before the Android package can be considered complete.
+- `libDrezzRadioWheel.so` — ARMv7 / 32-bit.
+- `libDrezzRadioWheel64.so` — ARM64 / 64-bit.
+
+Both native libraries and the configuration-only source package are uploaded as the `DrezzRadioWheel-AML-SourceBuild` workflow artifact.
+
+## Configuration notes
+
+- The launcher button is enabled by default in the supplied INI.
+- UI sounds are controlled by `EnableSounds`; the preserved original INI currently has this set to `0`. Set it to `1` to request sound playback.
+- Original PNG and MP3 files must remain in their documented device paths.
+
+## Validation status
+
+Native ARMv7 and ARM64 compilation plus core tests pass in GitHub Actions. In-game behavior still requires device testing. Options such as slow motion, color filter, scroll-wheel navigation, keyboard controls, and passenger radio changes are not yet confirmed as implemented.
 
 ## References
 
