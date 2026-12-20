@@ -199,6 +199,3 @@ void RegisterRadioWheelAmlAdapter() {
 
 } // namespace drezz::radio::aml
 
-ON_MOD_LOAD() {
-    drezz::radio::aml::RegisterRadioWheelAmlAdapter();
-}
