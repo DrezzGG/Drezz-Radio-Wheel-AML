@@ -2,7 +2,7 @@
 namespace drezz::radio {
 class RadioWheelState {
 public:
-    static constexpr int kDefaultSlotCount = 12;
+    static constexpr int kDefaultSlotCount = 13;
     explicit RadioWheelState(int slotCount = kDefaultSlotCount) noexcept;
     void Open() noexcept;
     void Cancel() noexcept;
