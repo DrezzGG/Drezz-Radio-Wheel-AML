@@ -10,7 +10,7 @@
 #include <aml-psdk/game_sa/enum/Audio.h>
 #include <aml-psdk/game_sa/engine/RsGlobal.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
-#include <aml-psdk/utils/ThreadSyncer.h>
+#include <aml-psdk/game_sa/utils/ThreadSyncer.h>
 
 #ifndef DREZZ_RADIO_BUTTON_TEXTURE
 #define DREZZ_RADIO_BUTTON_TEXTURE "DrezzRadioWheel/radio_button.png"
