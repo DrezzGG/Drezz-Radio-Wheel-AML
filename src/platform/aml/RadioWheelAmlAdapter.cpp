@@ -9,6 +9,10 @@
 #include <string>
 #include <sys/stat.h>
 #include <android/log.h>
+#include <jni.h>
+#include <algorithm>
+
+#include <include/jnifn.h>
 
 #include <mod/amlmod.h>
 
@@ -41,6 +45,7 @@ std::array<CSprite2d, RadioWheelRuntimeConfig::kStationCount> g_stationSprites;
 std::array<bool, RadioWheelRuntimeConfig::kStationCount> g_stationTextureAttempted{};
 bool g_buttonTextureAttempted = false;
 bool g_wheelTextureAttempted = false;
+jobject g_soundPlayer = nullptr;
 
 std::string BuildTexturePath(const char* relativePath) {
     if (!::aml || !relativePath || !*relativePath) return {};
@@ -65,6 +70,94 @@ void LogAudioAssetStatus() {
         if (AudioAssetExists(file)) RW_LOGI("AUDIO_ASSET_READY: %s", file);
         else RW_LOGW("AUDIO_ASSET_MISSING: %s", file);
     }
+}
+
+void ReleaseSoundPlayer(JNIEnv* env) {
+    if (!env || !g_soundPlayer) return;
+    jclass playerClass = env->GetObjectClass(g_soundPlayer);
+    if (playerClass) {
+        jmethodID stop = env->GetMethodID(playerClass, "stop", "()V");
+        jmethodID release = env->GetMethodID(playerClass, "release", "()V");
+        if (stop) env->CallVoidMethod(g_soundPlayer, stop);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (release) env->CallVoidMethod(g_soundPlayer, release);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(playerClass);
+    }
+    env->DeleteGlobalRef(g_soundPlayer);
+    g_soundPlayer = nullptr;
+}
+
+void PlayUiSound(const char* filename) {
+    if (!g_config.enableSounds) {
+        RW_LOGI("AUDIO_SKIPPED: sounds disabled in config");
+        return;
+    }
+    const std::string path = BuildTexturePath(filename);
+    if (path.empty() || !AudioAssetExists(filename)) {
+        RW_LOGW("AUDIO_PLAY_FAILED: asset unavailable: %s", filename);
+        return;
+    }
+
+    JNIEnv* env = GetCurrentJNI();
+    if (!env) {
+        RW_LOGW("AUDIO_PLAY_FAILED: JNI environment unavailable");
+        return;
+    }
+
+    ReleaseSoundPlayer(env);
+    jclass playerClass = env->FindClass("android/media/MediaPlayer");
+    if (!playerClass) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        RW_LOGW("AUDIO_PLAY_FAILED: MediaPlayer class unavailable");
+        return;
+    }
+
+    jmethodID constructor = env->GetMethodID(playerClass, "<init>", "()V");
+    jmethodID setDataSource = env->GetMethodID(
+        playerClass, "setDataSource", "(Ljava/lang/String;)V");
+    jmethodID prepare = env->GetMethodID(playerClass, "prepare", "()V");
+    jmethodID setVolume = env->GetMethodID(playerClass, "setVolume", "(FF)V");
+    jmethodID start = env->GetMethodID(playerClass, "start", "()V");
+    jmethodID release = env->GetMethodID(playerClass, "release", "()V");
+    if (!constructor || !setDataSource || !prepare || !setVolume || !start || !release) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(playerClass);
+        RW_LOGW("AUDIO_PLAY_FAILED: MediaPlayer methods unavailable");
+        return;
+    }
+
+    jobject player = env->NewObject(playerClass, constructor);
+    if (!player || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(playerClass);
+        RW_LOGW("AUDIO_PLAY_FAILED: MediaPlayer creation failed");
+        return;
+    }
+
+    jstring sourcePath = env->NewStringUTF(path.c_str());
+    if (sourcePath) env->CallVoidMethod(player, setDataSource, sourcePath);
+    if (sourcePath) env->DeleteLocalRef(sourcePath);
+    if (!env->ExceptionCheck()) env->CallVoidMethod(player, prepare);
+    const float volume = std::clamp(g_config.soundVolume, 0.0f, 1.0f);
+    if (!env->ExceptionCheck()) env->CallVoidMethod(player, setVolume, volume, volume);
+    if (!env->ExceptionCheck()) env->CallVoidMethod(player, start);
+
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        env->CallVoidMethod(player, release);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(player);
+        env->DeleteLocalRef(playerClass);
+        RW_LOGW("AUDIO_PLAY_FAILED: MediaPlayer could not play %s", filename);
+        return;
+    }
+
+    g_soundPlayer = env->NewGlobalRef(player);
+    env->DeleteLocalRef(player);
+    env->DeleteLocalRef(playerClass);
+    if (g_soundPlayer) RW_LOGI("AUDIO_PLAY_START: %s", filename);
+    else RW_LOGW("AUDIO_PLAY_FAILED: could not retain player for %s", filename);
 }
 
 void LoadRuntimeConfig() {
@@ -164,9 +257,14 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
     const float nx = NormalizeX(x);
     const float ny = NormalizeY(y);
     switch (actionType) {
-        case kActionDown:
-            g_controller.PointerDown(pointerId, nx, ny);
+        case kActionDown: {
+            const auto result = g_controller.PointerDown(pointerId, nx, ny);
+            if (result.action == ButtonAction::OpenWheel) {
+                RW_LOGI("BUTTON_OPEN: pointer=%d", pointerId);
+                PlayUiSound("audio/open.mp3");
+            }
             break;
+        }
         case kActionHold:
             UpdateSelectionFromTouch(nx, ny);
             g_controller.PointerMove(pointerId, nx, ny);
@@ -177,8 +275,14 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
             if (result.confirmedSlot >= 0 &&
                 result.confirmedSlot < g_config.stationSlots) {
                 const int radioId = g_config.RadioIdForSlot(result.confirmedSlot);
+                RW_LOGI("RADIO_SELECTED: slot=%d radio=%d",
+                    result.confirmedSlot, radioId);
+                PlayUiSound("audio/select.mp3");
                 if (radioId >= RS_CLASSIC_HIP_HOP && radioId <= RS_OFF)
                     AudioEngine.RetuneRadio(static_cast<i8>(radioId));
+            } else if (result.action == ButtonAction::CancelSelection) {
+                RW_LOGI("WHEEL_CLOSED: selection_cancelled");
+                PlayUiSound("audio/close.mp3");
             }
             break;
         }
@@ -259,6 +363,10 @@ void DrawLauncherButton() {
 
 void RegisterRadioWheelAmlAdapter() {
     LoadRuntimeConfig();
+    LogAudioAssetStatus();
+    RW_LOGI("CONFIG_LOADED: launcher=%s sounds=%s volume=%.2f",
+        g_config.showLauncherButton ? "enabled" : "disabled",
+        g_config.enableSounds ? "enabled" : "disabled", g_config.soundVolume);
     Events::touchScreenEvent += [](int actionType, int trackNum, int x, int y) {
         ThreadSyncer::PushToMain([=]() {
             HandleTouch(actionType, trackNum, x, y);
@@ -269,6 +377,7 @@ void RegisterRadioWheelAmlAdapter() {
         DrawLauncherButton();
     };
     Events::shutdownRwEvent += []() {
+        if (JNIEnv* env = GetCurrentJNI()) ReleaseSoundPlayer(env);
         g_buttonSprite.Delete();
         g_wheelSprite.Delete();
         for (auto& sprite : g_stationSprites) sprite.Delete();
