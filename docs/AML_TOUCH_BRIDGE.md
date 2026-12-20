@@ -13,13 +13,11 @@ The current AML PSDK declares `Events::touchScreenEvent` as:
 void(int actionType, int trackNum, int x, int y)
 ```
 
-The PSDK declaration confirms the callback signature, but does not define the
-integer values for every touch action. An existing AML plugin example checks
-`actionType == 2` as `TOUCH_PRESS`; that is not enough evidence to safely map
-all DOWN/MOVE/UP/CANCEL values. Therefore this adapter does **not** register a raw
-event callback or guess those values. A small verified event translator must call
-`DispatchTouch(TouchAction::..., pointerId, x, y)` once the target game's complete
-action enum is confirmed.
+The active `RadioWheelAmlAdapter.cpp` uses the GTA SA `e_touch` values verified
+from CLEO-Android's public touch enum: NONE=0, UP=1, DOWN=2, HOLD=3. The
+legacy `AmlTouchBridge.cpp` remains a separate, currently unused abstraction;
+it is not registered by the active adapter. The raw event enum has no distinct
+CANCEL value, so cancellation is not currently bridged.
 
 ## Core behavior
 
