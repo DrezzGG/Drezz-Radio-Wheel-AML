@@ -6,6 +6,8 @@
 #include <string>
 
 #include <mod/amlmod.h>
+
+extern IAML* aml;
 #include <aml-psdk/game_sa/Events.h>
 #include <aml-psdk/game_sa/audio/AudioEngine.h>
 #include <aml-psdk/game_sa/enum/Audio.h>
@@ -31,9 +33,9 @@ bool g_buttonTextureAttempted = false;
 bool g_wheelTextureAttempted = false;
 
 std::string BuildTexturePath(const char* filename) {
-    if (!aml || !filename || !*filename) return {};
+    if (!::aml || !filename || !*filename) return {};
 
-    const char* dataPath = aml->GetAndroidDataPath();
+    const char* dataPath = ::aml->GetAndroidDataPath();
     if (!dataPath || !*dataPath) return {};
 
     std::string path(dataPath);
