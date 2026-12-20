@@ -23,7 +23,7 @@ The current milestone connects the launcher to a first rendered wheel surface an
 - [x] Selected-sector marker rendering
 - [x] Cardinal-direction tests for the 12-slot selector
 - [ ] Station labels / artwork mapping
-- [ ] Verified GTA SA radio-retune adapter
+- [x] PSDK radio ID mapping and retune call on confirmed selection
 - [ ] Config.ini loading and texture packaging
 - [ ] ARMv7/ARM64 plugin build and in-game tests
 
@@ -56,8 +56,9 @@ The adapter now draws the wheel base texture and a selection marker through
 `DrezzRadioWheel/radio_button.png` in the game's working directory. Texture
 deployment is not automated.
 
-The radio station is not changed yet: the selected slot is still a core
-selection index, not a verified GTA SA station ID. The platform adapter is not
+The adapter maps the 12 selected sectors to PSDK radio IDs 1 through 12 and
+calls `CAudioEngine::RetuneRadio` after confirmation. The mapping excludes the
+Police Band internal ID and the separate Off state. The platform adapter is not
 part of the host-only CI target and has not been compiled against the Android
 NDK/AML PSDK. No installable ARMv7/ARM64 libraries are available yet.
 
