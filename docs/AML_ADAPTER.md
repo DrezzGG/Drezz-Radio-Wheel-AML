@@ -1,38 +1,45 @@
 # AML platform adapter
 
-The first AML bridge is isolated under `src/platform/aml/`; the platform-
-independent state and pointer logic remain under `src/core/`.
+The AML bridge is isolated under `src/platform/aml/`; platform-independent
+selection and pointer logic remain under `src/core/`.
 
 ## Verified SDK contracts
 
-The adapter is based on the AML PSDK declarations and examples:
+The adapter is based on AML PSDK declarations:
 
 - `Events::touchScreenEvent`: `void(int actionType, int trackNum, int x, int y)`.
 - `Events::drawHudEvent`: no-argument HUD drawing callback.
 - `Events::shutdownRwEvent`: RenderWare shutdown lifecycle callback.
-- `ThreadSyncer::PushToMain`: used to serialize touch-state changes onto the
-  game thread before the HUD callback reads the same state.
+- `ThreadSyncer::PushToMain`: serializes touch-state changes onto the game thread.
 - `CSprite2d::SetTexture` and `CSprite2d::Draw`: texture-backed 2D sprite API.
 
-Android MotionEvent action values used by the bridge are DOWN=0, UP=1,
-MOVE=2, CANCEL=3. Touch coordinates are normalized using the current
+Android MotionEvent values used by the bridge are DOWN=0, UP=1, MOVE=2,
+CANCEL=3. Touch coordinates are normalized using the current
 `RsGlobal.maximumWidth/maximumHeight`.
 
-## Texture deployment
+## Wheel rendering and touch selection
 
-The adapter expects the button PNG at
-`DrezzRadioWheel/radio_button.png` relative to the game's working directory.
-Override `DREZZ_RADIO_BUTTON_TEXTURE` at build time if the packaging layout
-uses another path. The PNG still needs to be copied into the final mod package;
-this source change does not package it automatically.
+When the launcher opens the wheel, the adapter draws
+`DrezzRadioWheel/radio_wheel_base.png` centered on the screen. Touch movement
+is converted to an aspect-corrected vector relative to screen center and sent
+to the core 12-slot selector. A small instance of the project's button artwork
+marks the selected sector. The launcher is hidden while the wheel is open.
+
+The wheel base texture is expected at
+`DrezzRadioWheel/radio_wheel_base.png`; the launcher/selection texture is
+expected at `DrezzRadioWheel/radio_button.png`. Both paths can be overridden
+at build time with `DREZZ_RADIO_WHEEL_TEXTURE` and
+`DREZZ_RADIO_BUTTON_TEXTURE`.
 
 ## Current limitations
 
-- The wheel artwork is not drawn by this adapter yet.
-- Directional touch selection, gamepad input, and station retuning are not
-  connected here yet.
+- This stage draws the base artwork and a selected-slot marker; it does not
+  yet label stations or confirm a GTA SA station change.
+- Selection follows touch movement while the wheel is open. The existing
+  launcher pointer capture still controls open/confirm/cancel behavior.
+- Texture deployment into the final mod package is not automated yet.
 - The PSDK adapter is not part of the host-only core test target, so it still
   requires an NDK/AML PSDK build to verify ABI and linker compatibility.
 - The repository does not yet produce ARMv7/ARM64 shared libraries.
 
-This is an integration layer, not a ready-to-install plugin.
+This is an integration milestone, not a ready-to-install plugin.
