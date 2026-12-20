@@ -6,6 +6,8 @@
 
 #include <mod/amlmod.h>
 #include <aml-psdk/game_sa/Events.h>
+#include <aml-psdk/game_sa/audio/AudioEngine.h>
+#include <aml-psdk/game_sa/enum/Audio.h>
 #include <aml-psdk/game_sa/engine/RsGlobal.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
 #include <aml-psdk/utils/ThreadSyncer.h>
@@ -83,10 +85,18 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
             UpdateSelectionFromTouch(nx, ny);
             g_controller.PointerMove(pointerId, nx, ny);
             break;
-        case kActionUp:
+        case kActionUp: {
             UpdateSelectionFromTouch(nx, ny);
-            g_controller.PointerUp(pointerId, nx, ny);
+            const auto result = g_controller.PointerUp(pointerId, nx, ny);
+            if (result.confirmedSlot >= 0 &&
+                result.confirmedSlot < (RS_MP3 - RS_CLASSIC_HIP_HOP + 1)) {
+                // Wheel sectors 0..11 map to selectable radio IDs 1..12.
+                const auto stationId = static_cast<i8>(
+                    RS_CLASSIC_HIP_HOP + result.confirmedSlot);
+                AudioEngine.RetuneRadio(stationId);
+            }
             break;
+        }
         case kActionCancel:
             g_controller.PointerCancel(pointerId);
             break;
