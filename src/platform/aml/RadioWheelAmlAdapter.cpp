@@ -3,6 +3,7 @@
 #include "../../core/RadioWheelInputController.h"
 #include "../../core/RadioWheelConfig.h"
 
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <string>
@@ -20,54 +21,74 @@ extern IAML* aml;
 namespace drezz::radio::aml {
 namespace {
 
-// GTA SA touch enum (e_touch): NONE=0, UP=1, DOWN=2, HOLD=3.
 constexpr int kActionUp = 1;
 constexpr int kActionDown = 2;
 constexpr int kActionHold = 3;
-constexpr float kWheelDiameterScale = 0.78f;
-constexpr float kSelectionRadiusScale = 0.39f;
-constexpr float kSelectionMarkerScale = 0.095f;
+constexpr float kBaseResolutionWidth = 640.0f;
+constexpr float kBaseResolutionHeight = 448.0f;
 
 RadioWheelInputController g_controller;
 RadioWheelRuntimeConfig g_config;
-float g_wheelScale = 1.0f;
 CSprite2d g_buttonSprite;
 CSprite2d g_wheelSprite;
+std::array<CSprite2d, RadioWheelRuntimeConfig::kStationCount> g_stationSprites;
+std::array<bool, RadioWheelRuntimeConfig::kStationCount> g_stationTextureAttempted{};
 bool g_buttonTextureAttempted = false;
 bool g_wheelTextureAttempted = false;
+
+std::string BuildTexturePath(const char* relativePath) {
+    if (!::aml || !relativePath || !*relativePath) return {};
+    const char* dataPath = ::aml->GetAndroidDataPath();
+    if (!dataPath || !*dataPath) return {};
+    std::string path(dataPath);
+    if (path.back() != '/') path += '/';
+    path += "Drezz/RadioWheel/";
+    path += relativePath;
+    return path;
+}
 
 void LoadRuntimeConfig() {
     g_config = RadioWheelRuntimeConfig{};
     if (::aml) {
         const char* dataPath = ::aml->GetAndroidDataPath();
         if (dataPath && *dataPath) {
-            std::string path(dataPath);
-            if (path.back() != '/') path += '/';
-            path += "DrezzRadioWheel/RadioWheel.ini";
-            std::ifstream file(path);
-            if (file.good()) g_config = RadioWheelRuntimeConfig::Load(file);
+            std::string base(dataPath);
+            if (base.back() != '/') base += '/';
+            base += "Drezz/RadioWheel/";
+            std::ifstream configFile(base + "DrezzRadioWheel.ini");
+            std::ifstream namesFile(base + "RadioNames.ini");
+            if (configFile.good()) {
+                g_config = RadioWheelRuntimeConfig::Load(
+                    configFile, namesFile.good() ? &namesFile : nullptr);
+            }
         }
     }
-    g_controller = RadioWheelInputController(g_config.stationSlots, g_config.MakeButtonConfig());
-    g_wheelScale = g_config.wheelScale;
+    g_controller = RadioWheelInputController(
+        g_config.stationSlots, g_config.MakeButtonConfig());
 }
 
-std::string BuildTexturePath(const char* filename) {
-    if (!::aml || !filename || !*filename) return {};
-
-    const char* dataPath = ::aml->GetAndroidDataPath();
-    if (!dataPath || !*dataPath) return {};
-
-    std::string path(dataPath);
-    if (path.back() != '/') path += '/';
-    path += "DrezzRadioWheel/assets/";
-    path += filename;
-    return path;
+const char* TextureForRadioId(int radioId) {
+    switch (radioId) {
+        case 1: return "Texture/radio_PLAYBACK.png";
+        case 2: return "Texture/radio_KROSE.png";
+        case 3: return "Texture/radio_KDST.png";
+        case 4: return "Texture/radio_BOUNCE.png";
+        case 5: return "Texture/radio_SFUR.png";
+        case 6: return "Texture/radio_RLS.png";
+        case 7: return "Texture/radio_RADIOX.png";
+        case 8: return "Texture/radio_CSR.png";
+        case 9: return "Texture/radio_KJAH.png";
+        case 10: return "Texture/radio_MASTER.png";
+        case 11: return "Texture/radio_WCTR.png";
+        case 12: return "Texture/radio_TPLAYER.png";
+        case 13: return "Texture/radio_OFF.png";
+        default: return nullptr;
+    }
 }
 
 void EnsureButtonTexture() {
     if (g_buttonTextureAttempted) return;
-    const std::string path = BuildTexturePath("radio_button.png");
+    const std::string path = BuildTexturePath("Texture/Button_RW.png");
     if (path.empty()) return;
     g_buttonTextureAttempted = true;
     g_buttonSprite.SetTexture(path.c_str());
@@ -75,10 +96,22 @@ void EnsureButtonTexture() {
 
 void EnsureWheelTexture() {
     if (g_wheelTextureAttempted) return;
-    const std::string path = BuildTexturePath("radio_wheel_base.png");
+    const std::string path = BuildTexturePath("Texture/circle.png");
     if (path.empty()) return;
     g_wheelTextureAttempted = true;
     g_wheelSprite.SetTexture(path.c_str());
+}
+
+void EnsureStationTexture(int slot) {
+    if (slot < 0 || slot >= g_config.stationSlots) return;
+    const auto index = static_cast<std::size_t>(slot);
+    if (g_stationTextureAttempted[index]) return;
+    const char* texture = TextureForRadioId(g_config.RadioIdForSlot(slot));
+    if (!texture) return;
+    const std::string path = BuildTexturePath(texture);
+    if (path.empty()) return;
+    g_stationTextureAttempted[index] = true;
+    g_stationSprites[index].SetTexture(path.c_str());
 }
 
 float NormalizeX(int x) {
@@ -93,22 +126,23 @@ float NormalizeY(int y) {
 
 void UpdateSelectionFromTouch(float nx, float ny) {
     if (!g_controller.Wheel().IsOpen()) return;
-
     const float screenW = static_cast<float>(RsGlobal.maximumWidth);
     const float screenH = static_cast<float>(RsGlobal.maximumHeight);
     const float minDimension = screenW < screenH ? screenW : screenH;
     if (minDimension <= 0.0f) return;
 
-    // Convert to a circular, aspect-corrected vector around screen center.
-    const float x = (nx - 0.5f) * screenW / (minDimension * 0.5f);
-    const float y = (ny - 0.5f) * screenH / (minDimension * 0.5f);
+    const float centerX = (static_cast<float>(g_config.centerX) /
+        kBaseResolutionWidth) * screenW;
+    const float centerY = (static_cast<float>(g_config.centerY) /
+        kBaseResolutionHeight) * screenH;
+    const float x = (nx * screenW - centerX) / (minDimension * 0.5f);
+    const float y = (ny * screenH - centerY) / (minDimension * 0.5f);
     g_controller.UpdateWheelDirection(x, y, g_config.touchDeadZone);
 }
 
 void HandleTouch(int actionType, int pointerId, int x, int y) {
     const float nx = NormalizeX(x);
     const float ny = NormalizeY(y);
-
     switch (actionType) {
         case kActionDown:
             g_controller.PointerDown(pointerId, nx, ny);
@@ -121,11 +155,10 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
             UpdateSelectionFromTouch(nx, ny);
             const auto result = g_controller.PointerUp(pointerId, nx, ny);
             if (result.confirmedSlot >= 0 &&
-                result.confirmedSlot < (RS_MP3 - RS_CLASSIC_HIP_HOP + 1)) {
-                // Wheel sectors 0..11 map to selectable radio IDs 1..12.
-                const auto stationId = static_cast<i8>(
-                    RS_CLASSIC_HIP_HOP + result.confirmedSlot);
-                AudioEngine.RetuneRadio(stationId);
+                result.confirmedSlot < g_config.stationSlots) {
+                const int radioId = g_config.RadioIdForSlot(result.confirmedSlot);
+                if (radioId >= RS_CLASSIC_HIP_HOP && radioId <= RS_OFF)
+                    AudioEngine.RetuneRadio(static_cast<i8>(radioId));
             }
             break;
         }
@@ -136,59 +169,57 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
 
 void DrawRadioWheel() {
     if (!g_controller.Wheel().IsOpen()) return;
-
     const float screenW = static_cast<float>(RsGlobal.maximumWidth);
     const float screenH = static_cast<float>(RsGlobal.maximumHeight);
     const float minDimension = screenW < screenH ? screenW : screenH;
     if (minDimension <= 0.0f) return;
 
+    const float centerX = (static_cast<float>(g_config.centerX) /
+        kBaseResolutionWidth) * screenW;
+    const float centerY = (static_cast<float>(g_config.centerY) /
+        kBaseResolutionHeight) * screenH;
+    const float radius = (g_config.wheelRadius / kBaseResolutionHeight) *
+        minDimension * g_config.wheelScale;
+    const float diameter = radius * 2.0f;
+
     EnsureWheelTexture();
     if (g_wheelSprite.m_pTexture) {
-        const float diameter = minDimension * kWheelDiameterScale * g_wheelScale;
-        g_wheelSprite.Draw(
-            (screenW - diameter) * 0.5f,
-            (screenH - diameter) * 0.5f,
-            diameter,
-            diameter,
-            CRGBA(255, 255, 255, 235));
+        g_wheelSprite.Draw(centerX - radius, centerY - radius,
+            diameter, diameter, CRGBA(255, 255, 255, 235));
     }
-
-    // Reuse the project's own button artwork as a lightweight selection marker.
-    EnsureButtonTexture();
-    if (!g_buttonSprite.m_pTexture) return;
 
     constexpr float kTwoPi = 6.28318530717958647692f;
     const int slotCount = g_controller.Wheel().SlotCount();
     const int selected = g_controller.Wheel().SelectedSlot();
-    if (slotCount <= 0 || selected < 0) return;
+    if (slotCount <= 0) return;
 
-    const float angle = kTwoPi * static_cast<float>(selected) /
-        static_cast<float>(slotCount);
-    const float centerX = screenW * 0.5f;
-    const float centerY = screenH * 0.5f;
-    const float markerCenterX = centerX + std::sin(angle) *
-        minDimension * kSelectionRadiusScale;
-    const float markerCenterY = centerY - std::cos(angle) *
-        minDimension * kSelectionRadiusScale;
-    const float markerSize = minDimension * kSelectionMarkerScale;
+    const float iconSize = (g_config.iconSize / kBaseResolutionHeight) *
+        minDimension;
+    for (int slot = 0; slot < slotCount; ++slot) {
+        EnsureStationTexture(slot);
+        auto& sprite = g_stationSprites[static_cast<std::size_t>(slot)];
+        if (!sprite.m_pTexture) continue;
 
-    g_buttonSprite.Draw(
-        markerCenterX - markerSize * 0.5f,
-        markerCenterY - markerSize * 0.5f,
-        markerSize,
-        markerSize,
-        CRGBA(255, 255, 255, 255));
+        const float angle = kTwoPi * static_cast<float>(slot) /
+            static_cast<float>(slotCount);
+        const float iconCenterX = centerX + std::sin(angle) * radius * 0.68f;
+        const float iconCenterY = centerY - std::cos(angle) * radius * 0.68f;
+        const float size = slot == selected ? iconSize * 1.16f : iconSize;
+        const CRGBA tint = slot == selected
+            ? CRGBA(255, 255, 255, 255)
+            : CRGBA(220, 220, 220, 230);
+        sprite.Draw(iconCenterX - size * 0.5f,
+            iconCenterY - size * 0.5f, size, size, tint);
+    }
 }
 
 void DrawLauncherButton() {
     if (g_controller.Wheel().IsOpen()) return;
-
     const auto& config = g_controller.Button().GetConfig();
     if (!config.enabled || !config.visible) return;
 
     EnsureButtonTexture();
     if (!g_buttonSprite.m_pTexture) return;
-
     const float screenW = static_cast<float>(RsGlobal.maximumWidth);
     const float screenH = static_cast<float>(RsGlobal.maximumHeight);
     if (screenW <= 0.0f || screenH <= 0.0f) return;
@@ -198,11 +229,9 @@ void DrawLauncherButton() {
     const float y = bounds.top * screenH;
     const float width = (bounds.right - bounds.left) * screenW;
     const float height = (bounds.bottom - bounds.top) * screenH;
-
     const CRGBA tint = g_controller.Button().IsPressed()
         ? CRGBA(210, 210, 210, 255)
         : CRGBA(255, 255, 255, 255);
-
     g_buttonSprite.Draw(x, y, width, height, tint);
 }
 
@@ -211,24 +240,22 @@ void DrawLauncherButton() {
 void RegisterRadioWheelAmlAdapter() {
     LoadRuntimeConfig();
     Events::touchScreenEvent += [](int actionType, int trackNum, int x, int y) {
-        // Serialize touch-state changes onto the game thread before HUD rendering.
         ThreadSyncer::PushToMain([=]() {
             HandleTouch(actionType, trackNum, x, y);
         });
     };
-
     Events::drawHudEvent += []() {
         DrawRadioWheel();
         DrawLauncherButton();
     };
-
     Events::shutdownRwEvent += []() {
         g_buttonSprite.Delete();
         g_wheelSprite.Delete();
+        for (auto& sprite : g_stationSprites) sprite.Delete();
         g_buttonTextureAttempted = false;
         g_wheelTextureAttempted = false;
+        g_stationTextureAttempted.fill(false);
     };
 }
 
 } // namespace drezz::radio::aml
-
