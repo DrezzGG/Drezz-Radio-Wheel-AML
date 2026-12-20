@@ -59,3 +59,6 @@ logos, game files, or decompiled third-party code.
 
 Third-party repositories are API research references only; their source is not
 copied into this project.
+
+
+Core validation is automated with GitHub Actions on pushes and pull requests.
