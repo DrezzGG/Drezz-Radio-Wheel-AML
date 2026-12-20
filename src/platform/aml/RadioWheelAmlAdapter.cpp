@@ -404,6 +404,12 @@ void RegisterRadioWheelAmlAdapter() {
         });
     };
     Events::drawHudEvent += []() {
+        // drawHudEvent is the reliable in-world rendering point. Some game
+        // startup paths can reach it without delivering initGameStage3Event
+        // to a plugin loaded late, so promote readiness here as a fallback.
+        if (!g_gameplayReady.exchange(true, std::memory_order_acq_rel)) {
+            RW_LOGI("GAMEPLAY_READY: activated by drawHudEvent");
+        }
         DrawRadioWheel();
         DrawLauncherButton();
     };
