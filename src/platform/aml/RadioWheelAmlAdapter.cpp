@@ -337,10 +337,19 @@ void HandleTouch(int actionType, int pointerId, int x, int y) {
     const float ny = NormalizeY(y);
     switch (actionType) {
         case kActionDown: {
+            const auto& bounds = g_controller.Button().GetConfig().bounds;
             const auto result = g_controller.PointerDown(pointerId, nx, ny);
             if (result.action == ButtonAction::OpenWheel) {
-                RW_LOGI("BUTTON_OPEN: pointer=%d", pointerId);
+                RW_LOGI("BUTTON_OPEN: pointer=%d x=%.3f y=%.3f",
+                    pointerId, nx, ny);
                 PlayUiSound("audio/open.mp3");
+            } else {
+                RW_LOGI(
+                    "BUTTON_MISS: pointer=%d x=%.3f y=%.3f bounds=%.3f,%.3f,%.3f,%.3f enabled=%d visible=%d",
+                    pointerId, nx, ny,
+                    bounds.left, bounds.top, bounds.right, bounds.bottom,
+                    g_controller.Button().GetConfig().enabled ? 1 : 0,
+                    g_controller.Button().GetConfig().visible ? 1 : 0);
             }
             break;
         }
