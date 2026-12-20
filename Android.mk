@@ -21,7 +21,7 @@ LOCAL_C_INCLUDES += \
     $(LOCAL_PATH)/deps/AndroidModLoader
 
 LOCAL_CPPFLAGS += -std=c++17 -O2 -DNDEBUG -fexceptions
-LOCAL_CFLAGS += -O2 -mfloat-abi=softfp -DNDEBUG
+LOCAL_CFLAGS += -O2 -DNDEBUG
 LOCAL_LDLIBS += -llog -landroid
 
 include $(BUILD_SHARED_LIBRARY)
